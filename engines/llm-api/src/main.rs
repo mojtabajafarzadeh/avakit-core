@@ -40,9 +40,8 @@ impl Config {
         let raw_base =
             str_param(params, "base_url").unwrap_or_else(|| DEFAULT_BASE_URL.to_string());
         let base_url = raw_base.trim().trim_end_matches('/').to_string();
-        if !(base_url.starts_with("http://") || base_url.starts_with("https://"))
-            || base_url.len() <= 7
-        {
+        let has_scheme = base_url.starts_with("http://") || base_url.starts_with("https://");
+        if !has_scheme || base_url.len() <= 7 {
             return Err(EngineError::new(
                 "invalid_input",
                 "base_url must start with http:// or https://",

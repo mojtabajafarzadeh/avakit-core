@@ -226,6 +226,9 @@ impl LoadedModel {
         let mut pos = 0i32;
         let total_prompt = tokens.len();
         for (i, token) in tokens.iter().enumerate() {
+            if job.is_cancelled() {
+                return Ok(None);
+            }
             let is_last = i == total_prompt - 1;
             batch
                 .add(*token, pos, &[0], is_last)

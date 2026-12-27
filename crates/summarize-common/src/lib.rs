@@ -15,13 +15,11 @@ pub fn chunk_text(text: &str, max_chars: usize) -> Vec<String> {
         }
         // End byte offset of the first `max_chars` characters.
         let mut byte_idx = 0usize;
-        let mut count = 0usize;
-        for (idx, ch) in rest.char_indices() {
+        for (count, (idx, ch)) in rest.char_indices().enumerate() {
             if count == max_chars {
                 break;
             }
             byte_idx = idx + ch.len_utf8();
-            count += 1;
         }
         let prefix = &rest[..byte_idx];
         let split_at = prefix
