@@ -25,7 +25,8 @@ app = create_app(settings=Settings(port=8765), token="...", token_provided=True)
 - **مسیرهای اصلی:** `/api/health`، `/api/engines`، `/api/engines/{id}`، `/api/engines/{id}/defaults` (GET/PUT
   مقادیر پیش‌فرض params هر هسته)، `/api/jobs`، `/api/jobs/{id}`،
   `/api/jobs/{id}/cancel`، `/api/artifacts`، `/api/models`، `/api/models/{engine}/{id}/download`،
-  `/api/models/hf/preview`، `/api/models/hf/install`، `/api/models/install-zip`، `/api/uploads`،
+  `/api/models/hf/preview`، `/api/models/hf/install`، `/api/models/install-zip`،
+  `/api/models/install-file` (و نسخه‌های `-upload` برای مرورگر)، `/api/uploads`،
   `/api/settings`، `/api/pipelines`، `/api/pipelines/{id}/run`، `/api/pipeline-runs/{run_id}`.
 - **WebSocketها:** `/ws` (رویدادهای `job://*`، `pipeline://*`، `engine://status`) و `/ws/mic` (ورودی
   زندهٔ میکروفون؛ PCM خام f32le مونو و دستورهای `start`/`end`/`cancel`).

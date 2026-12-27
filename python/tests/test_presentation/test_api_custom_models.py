@@ -625,3 +625,119 @@ def test_install_zip_requires_token(client):
         files={"file": ("m.zip", data, "application/zip")},
     )
     assert r.status_code == 403
+
+
+# ---------------------------------------------------------------- local single-file model (GGUF)
+def test_install_local_file_path_registers_custom_model(client, tmp_path):
+    data = b"GGUF" + b"x" * 1000
+    src = tmp_path / "my-local-q4.gguf"
+    src.write_bytes(data)
+    r = client.post(
+        "/api/models/install-file",
+        json={"engine_id": "echo", "model_id": None, "source_path": str(src)},
+    )
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["model_id"] == "my-local-q4"
+    assert d["complete"] is True and d["installed"] is True
+    assert d["source"] == "local" and d["custom"] is True
+    assert [f["name"] for f in d["files"]] == ["my-local-q4.gguf"]
+    assert d["files"][0]["verified"] is True
+    assert d["files"][0]["expected_sha256"] == _sha256(data)
+    assert d["files"][0]["expected_size"] == len(data)
+    base = Path(client.app.state.avakit.settings.data_dir) / "models" / "echo" / "my-local-q4"
+    assert (base / "my-local-q4.gguf").read_bytes() == data
+    listed = client.get("/api/models").json()["models"]
+    assert any(
+        m["engine_id"] == "echo" and m["model_id"] == "my-local-q4" and m["source"] == "local"
+        for m in listed
+    )
+    eng = client.get("/api/engines/echo").json()
+    assert "my-local-q4" in [m["id"] for m in eng["models"]]
+    # usable in a job with model_id (no explicit model_dir)
+    r = client.post(
+        "/api/jobs",
+        json={
+            "engine_id": "echo",
+            "model_id": "my-local-q4",
+            "inputs": [{"type": "text", "text": "سلام"}],
+        },
+    )
+    assert r.status_code == 200, r.text
+    job = _wait_job(client, r.json()["id"])
+    assert job["status"] == "done", job
+    assert job["model_id"] == "my-local-q4"
+    # deleting removes the copied file
+    r = client.delete("/api/models/echo/my-local-q4")
+    assert r.status_code == 200, r.text
+    assert not base.exists()
+
+
+def test_install_local_file_upload_sanitizes_and_ignores_generic_upload_limit(client, tmp_path):
+    # max_upload_bytes caps generic job-input uploads, not model files (a GGUF model is often
+    # larger than 512 MB).
+    r = client.put("/api/settings", json={"values": {"max_upload_bytes": 1024}})
+    assert r.status_code == 200, r.text
+    data = b"GGUF-upload" * 100
+    r = client.post(
+        "/api/models/install-file-upload",
+        data={"engine_id": "echo"},
+        files={"file": ("../../My Local Model (Q4).GGUF", data, "application/octet-stream")},
+    )
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["model_id"] == "My-Local-Model-Q4"
+    assert d["complete"] is True and d["source"] == "local"
+    assert [f["name"] for f in d["files"]] == ["My_Local_Model_Q4.GGUF"]
+    base = (
+        Path(client.app.state.avakit.settings.data_dir) / "models" / "echo" / d["model_id"]
+    )
+    assert (base / "My_Local_Model_Q4.GGUF").read_bytes() == data
+    assert not (base.parent / "My Local Model (Q4).GGUF").exists()
+
+
+def test_install_local_file_validation_and_errors(client, tmp_path):
+    # empty upload rejected
+    r = client.post(
+        "/api/models/install-file-upload",
+        data={"engine_id": "echo", "model_id": "empty"},
+        files={"file": ("empty.gguf", b"", "application/octet-stream")},
+    )
+    assert r.status_code == 400
+    assert r.json()["code"] == "invalid_input"
+    # missing path
+    r = client.post(
+        "/api/models/install-file",
+        json={"engine_id": "echo", "source_path": str(tmp_path / "missing.gguf")},
+    )
+    assert r.status_code == 400
+    assert r.json()["code"] == "invalid_input"
+    # unknown engine
+    f = tmp_path / "x.gguf"
+    f.write_bytes(b"x")
+    r = client.post(
+        "/api/models/install-file",
+        json={"engine_id": "nope", "source_path": str(f)},
+    )
+    assert r.status_code == 404
+    assert r.json()["code"] == "engine_not_found"
+    # requires token
+    r = client.post(
+        "/api/models/install-file",
+        headers={"X-Avakit-Token": ""},
+        json={"engine_id": "echo", "source_path": str(f)},
+    )
+    assert r.status_code == 403
+    # manifest model id collision
+    data_dir = Path(client.app.state.avakit.settings.data_dir)
+    eng = data_dir / "engines" / "echo" / "engine.json"
+    manifest = json.loads(eng.read_text(encoding="utf-8"))
+    manifest["models"] = [{"id": "m1", "default": True, "files": [{"name": "m.bin"}]}]
+    eng.write_text(json.dumps(manifest), encoding="utf-8")
+    assert client.post("/api/engines/scan").status_code == 200
+    r = client.post(
+        "/api/models/install-file",
+        json={"engine_id": "echo", "model_id": "m1", "source_path": str(f)},
+    )
+    assert r.status_code == 400
+    assert r.json()["code"] == "invalid_model"

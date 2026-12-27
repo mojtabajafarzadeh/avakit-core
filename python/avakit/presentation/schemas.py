@@ -84,6 +84,13 @@ class InstallZipModelRequest(BaseModel):
     name: str | None = None
 
 
+class InstallLocalModelRequest(BaseModel):
+    engine_id: str = Field(min_length=1)
+    model_id: str | None = None
+    source_path: str = Field(min_length=1)
+    name: str | None = None
+
+
 class UpdateModelRequest(BaseModel):
     """Editable usage metadata of a custom installed model (only provided fields change)."""
 

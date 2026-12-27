@@ -15,6 +15,7 @@ from ..schemas import (
     HfPreviewRequest,
     ImportModelPackRequest,
     ImportModelRequest,
+    InstallLocalModelRequest,
     InstallZipModelRequest,
     StartDownloadRequest,
     StartHfInstallRequest,
@@ -26,6 +27,10 @@ log = logging.getLogger("avakit.models_api")
 router = APIRouter(prefix="/api", tags=["models"])
 
 UPLOAD_CHUNK = 256 * 1024
+# Model file/pack uploads are bounded by ModelManager's pack limits (8 GiB per file, 16 GiB
+# uncompressed pack), not by max_upload_bytes (which caps generic job-input uploads).
+MODEL_FILE_UPLOAD_MAX_BYTES = 8 * 1024 * 1024 * 1024
+MODEL_PACK_UPLOAD_MAX_BYTES = 16 * 1024 * 1024 * 1024
 
 
 def _find_model(
@@ -199,7 +204,7 @@ async def import_model_upload(
     """Import one model file uploaded through the browser (for UIs on another OS like Windows)."""
     state: AppState = request.app.state.avakit
     desc, spec = _find_model(state, engine_id, model_id)
-    tmp_path = await _save_upload(upload, state.tmp_dir, _upload_limit(state))
+    tmp_path = await _save_upload(upload, state.tmp_dir, MODEL_FILE_UPLOAD_MAX_BYTES)
     try:
         await asyncio.to_thread(
             state.models.import_file, desc, spec.id, file_name, str(tmp_path)
@@ -236,13 +241,6 @@ async def _save_upload(upload: UploadFile, tmp_dir: Path, limit: int, prefix: st
     return tmp_path
 
 
-def _upload_limit(state: AppState) -> int:
-    try:
-        return int(state.settings_store.get("max_upload_bytes") or state.settings.max_upload_bytes)
-    except (TypeError, ValueError):
-        return state.settings.max_upload_bytes
-
-
 @router.post("/models/{engine_id}/{model_id}/import-zip")
 async def import_model_pack(
     engine_id: str,
@@ -253,9 +251,7 @@ async def import_model_pack(
     """Install a model from a zip model pack located at a path on this machine."""
     state: AppState = request.app.state.avakit
     desc, spec = _find_model(state, engine_id, model_id)
-    await asyncio.to_thread(
-        state.models.import_zip, desc, spec.id, req.source_path, max_bytes=_upload_limit(state)
-    )
+    await asyncio.to_thread(state.models.import_zip, desc, spec.id, req.source_path)
     return await asyncio.to_thread(_model_dict, state, desc, spec)
 
 
@@ -269,7 +265,7 @@ async def import_model_pack_upload(
     """Install a model from a zip model pack uploaded through the browser."""
     state: AppState = request.app.state.avakit
     desc, spec = _find_model(state, engine_id, model_id)
-    limit = _upload_limit(state)
+    limit = MODEL_PACK_UPLOAD_MAX_BYTES
     tmp_path = await _save_upload(upload, state.tmp_dir, limit, prefix="model-pack-")
     try:
         await asyncio.to_thread(
@@ -296,7 +292,6 @@ async def install_zip_model(req: InstallZipModelRequest, request: Request):
         req.model_id,
         req.source_path,
         name=req.name,
-        max_bytes=_upload_limit(state),
     )
     return await asyncio.to_thread(_status_dict, state, desc, status)
 
@@ -312,7 +307,7 @@ async def install_zip_model_upload(
     """Install a model from a zip uploaded through the browser (simple structure, no manifest)."""
     state: AppState = request.app.state.avakit
     desc = state.engines.get(engine_id)
-    limit = _upload_limit(state)
+    limit = MODEL_PACK_UPLOAD_MAX_BYTES
     tmp_path = await _save_upload(upload, state.tmp_dir, limit, prefix="model-zip-")
     try:
         status = await asyncio.to_thread(
@@ -322,6 +317,52 @@ async def install_zip_model_upload(
             str(tmp_path),
             name=name,
             max_bytes=limit,
+        )
+    finally:
+        tmp_path.unlink(missing_ok=True)
+    return await asyncio.to_thread(_status_dict, state, desc, status)
+
+
+@router.post("/models/install-file")
+async def install_local_model(req: InstallLocalModelRequest, request: Request):
+    """Install one local model file (e.g. a GGUF model) as a custom model for an engine."""
+    state: AppState = request.app.state.avakit
+    desc = state.engines.get(req.engine_id)
+    status = await asyncio.to_thread(
+        state.models.install_local_file,
+        desc,
+        req.model_id,
+        req.source_path,
+        name=req.name,
+    )
+    return await asyncio.to_thread(_status_dict, state, desc, status)
+
+
+@router.post("/models/install-file-upload")
+async def install_local_model_upload(
+    request: Request,
+    upload: UploadFile = File(alias="file"),
+    engine_id: str = Form(alias="engine_id"),
+    model_id: str | None = Form(default=None),
+    name: str | None = Form(default=None),
+):
+    """Install one model file uploaded from the browser (e.g. a GGUF file)."""
+    state: AppState = request.app.state.avakit
+    desc = state.engines.get(engine_id)
+    tmp_path = await _save_upload(
+        upload,
+        state.tmp_dir,
+        MODEL_FILE_UPLOAD_MAX_BYTES,
+        prefix="model-file-",
+    )
+    try:
+        status = await asyncio.to_thread(
+            state.models.install_local_file,
+            desc,
+            model_id,
+            str(tmp_path),
+            file_name=upload.filename,
+            name=name,
         )
     finally:
         tmp_path.unlink(missing_ok=True)

@@ -71,6 +71,27 @@ ZIP_META_NAME = "model.json"
 MAX_PACK_FILES = 4096
 MAX_PACK_UNCOMPRESSED_BYTES = 16 * 1024 * 1024 * 1024  # 16 GiB
 MAX_PACK_FILE_BYTES = 8 * 1024 * 1024 * 1024  # 8 GiB per file
+MODEL_ID_CLEAN_RE = re.compile(r"[^A-Za-z0-9._-]+")
+MODEL_FILE_NAME_CLEAN_RE = re.compile(r"[^A-Za-z0-9._\-\u0600-\u06FF]+")
+
+
+def suggest_model_id(file_name: str) -> str:
+    """A safe model id derived from a model file name (stem, unsafe chars -> `-`)."""
+    stem = Path(str(file_name or "")).stem
+    clean = MODEL_ID_CLEAN_RE.sub("-", stem).strip("-._")
+    return clean[:120] or "model"
+
+
+def safe_model_file_name(name: str | None) -> str:
+    """A safe single file name inside a model dir (base name, unsafe chars -> `_`)."""
+    base = Path(str(name or "model.bin")).name
+    suffix = Path(base).suffix
+    if suffix and not re.fullmatch(r"\.[A-Za-z0-9]{1,10}", suffix):
+        suffix = ""
+    stem = base[: -len(suffix)] if suffix else base
+    clean_stem = MODEL_FILE_NAME_CLEAN_RE.sub("_", stem).strip("._-") or "model"
+    max_stem = max(1, 200 - len(suffix))
+    return clean_stem[:max_stem] + suffix
 
 
 @dataclass
@@ -516,7 +537,7 @@ class ModelManager:
             custom=model.custom,
         )
 
-    # ---- installed (custom) models: installed from Hugging Face or a zip ----
+    # ---- installed (custom) models: installed from Hugging Face, a zip or a local file ----
     def registered_specs(self, engine_id: str) -> list[ModelSpec]:
         with self.db.lock:
             rows = self.db.conn.execute(
@@ -552,7 +573,7 @@ class ModelManager:
         return specs
 
     def models_for(self, descriptor: EngineDescriptor) -> list[ModelSpec]:
-        """Manifest models first, then models installed from Hugging Face or a zip."""
+        """Manifest models first, then models installed from Hugging Face, a zip or a local file."""
         manifest = list(descriptor.manifest.models)
         declared = {m.id for m in manifest}
         extra = [m for m in self.registered_specs(descriptor.id) if m.id not in declared]
@@ -584,7 +605,7 @@ class ModelManager:
         license: str | None = None,
         commercial_use: bool | None = None,
     ) -> ModelSpec:
-        """Create/replace the registry row of a model installed from HF or a zip."""
+        """Create/replace the registry row of a custom installed model."""
         eid = descriptor.id
         self.model_dir(eid, model_id)  # validates engine id and model id
         self._check_new_model_id(descriptor, model_id)
@@ -1210,6 +1231,113 @@ class ModelManager:
             files=installed_files,
             license=meta_license,
             commercial_use=meta_commercial,
+        )
+        status = self.model_status(descriptor, spec)
+        self._set_state(
+            descriptor.id, spec.id, "installed", status.total_bytes, status.total_bytes
+        )
+        return status
+
+    # ---- install a single local model file (e.g. a GGUF model) ----
+    def install_local_file(
+        self,
+        descriptor: EngineDescriptor,
+        model_id: str | None,
+        source_path: str,
+        *,
+        file_name: str | None = None,
+        name: str | None = None,
+    ) -> ModelStatus:
+        """Install one local model file (e.g. a `.gguf` file) as a custom model.
+
+        `file_name` is the original browser upload name when the source is a temporary upload;
+        for a server-side path the source file's base name is used. The file is copied into
+        `<models>/<engine>/<model_id>/`, its sha256/size are recorded as the model's file list,
+        and it becomes available to every engine/model picker like models installed from a zip.
+        """
+        if not str(source_path).strip():
+            raise DomainError(ErrorCode.INVALID_REQUEST, "source_path is required")
+        src = Path(source_path)
+        if not src.is_file():
+            raise DomainError(ErrorCode.INVALID_INPUT, f"source file not found: {src}")
+        try:
+            src_size = src.stat().st_size
+        except OSError as e:
+            raise DomainError(ErrorCode.INVALID_INPUT, f"cannot read source file: {e}") from e
+        if src_size == 0:
+            raise DomainError(ErrorCode.INVALID_INPUT, f"source file is empty: {src}")
+        if src_size > MAX_PACK_FILE_BYTES:
+            raise DomainError(
+                ErrorCode.INVALID_INPUT,
+                f"model file is larger than the {MAX_PACK_FILE_BYTES} byte limit",
+            )
+        original = (file_name or "").strip() or src.name
+        stored_name = safe_model_file_name(original)
+        chosen = (model_id or "").strip() or suggest_model_id(original or src.name)
+        self.model_dir(descriptor.id, chosen)
+        self._check_new_model_id(descriptor, chosen)
+        key = (descriptor.id, chosen)
+        if key in self._active:
+            raise DomainError(ErrorCode.BUSY, f"model `{chosen}` is being downloaded")
+        target_dir = self.model_dir(descriptor.id, chosen)
+        target_dir.parent.mkdir(parents=True, exist_ok=True)
+        stage = target_dir.with_name(target_dir.name + ".installing")
+        shutil.rmtree(stage, ignore_errors=True)
+        stage.mkdir(parents=True)
+        digest = hashlib.sha256()
+        written = 0
+        try:
+            dest = stage / stored_name
+            try:
+                with open(src, "rb") as zin, open(dest, "wb") as zout:
+                    while True:
+                        chunk = zin.read(CHUNK_SIZE)
+                        if not chunk:
+                            break
+                        written += len(chunk)
+                        if written > MAX_PACK_FILE_BYTES:
+                            raise DomainError(
+                                ErrorCode.INVALID_INPUT,
+                                f"model file is larger than the {MAX_PACK_FILE_BYTES} byte limit",
+                            )
+                        digest.update(chunk)
+                        zout.write(chunk)
+            except DomainError:
+                raise
+            except OSError as e:
+                raise DomainError(
+                    ErrorCode.INVALID_INPUT, f"could not read source file: {e}"
+                ) from e
+            if written == 0:
+                raise DomainError(ErrorCode.INVALID_INPUT, "source file is empty")
+            old = target_dir.with_name(target_dir.name + ".old")
+            if target_dir.exists():
+                shutil.rmtree(old, ignore_errors=True)
+                os.replace(target_dir, old)
+                try:
+                    os.replace(stage, target_dir)
+                except BaseException:
+                    try:
+                        if old.exists() and not target_dir.exists():
+                            os.replace(old, target_dir)
+                    except OSError:
+                        log.exception(
+                            "could not restore previous model %s from %s", target_dir, old
+                        )
+                    raise
+                shutil.rmtree(old, ignore_errors=True)
+            else:
+                os.replace(stage, target_dir)
+        except BaseException:
+            shutil.rmtree(stage, ignore_errors=True)
+            raise
+        self._verify_cache.clear()
+        spec = self.register_installed(
+            descriptor,
+            chosen,
+            name=(name or "").strip() or chosen,
+            source="local",
+            files=[ModelFile(name=stored_name, sha256=digest.hexdigest(), size=written)],
         )
         status = self.model_status(descriptor, spec)
         self._set_state(
