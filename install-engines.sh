@@ -30,13 +30,12 @@ if [ ${#ids[@]} -eq 0 ]; then
   ids=(tinyasr pokka dpdfnet bina llm-api llama)
 fi
 
-pkgs=()
+pkgs_valid="tinyasr pokka dpdfnet bina llm-api llama echo"
 for id in "${ids[@]}"; do
   if [ ! -f "$ROOT/engines/$id/engine.json" ]; then
-    echo "unknown engine: $id (valid: tinyasr pokka dpdfnet bina llm-api llama echo)" >&2
+    echo "unknown engine: $id (valid: $pkgs_valid)" >&2
     exit 2
   fi
-  pkgs+=(-p "engine-$id")
 done
 
 if [ -z "${SHERPA_ONNX_ARCHIVE_DIR:-}" ] || [ -z "${ORT_LIB_PATH:-}" ]; then
@@ -44,15 +43,34 @@ if [ -z "${SHERPA_ONNX_ARCHIVE_DIR:-}" ] || [ -z "${ORT_LIB_PATH:-}" ]; then
 fi
 
 cd "$ROOT"
-cargo build --release "${pkgs[@]}"
 
+# Build and install each requested engine independently so a failure in one engine (for
+# example engine-llama without cmake/clang) does not block the others from installing.
+built=()
+failed=()
 for id in "${ids[@]}"; do
-  dest="$ENGINES_DIR/$id"
-  mkdir -p "$dest"
-  cp "$ROOT/engines/$id/engine.json" "$dest/engine.json"
-  cp "$ROOT/target/release/engine-$id" "$dest/engine-$id"
-  chmod +x "$dest/engine-$id"
-  echo "installed $id -> $dest"
+  if cargo build --release -p "engine-$id"; then
+    built+=("$id")
+  else
+    echo "error: build failed for engine-$id" >&2
+    failed+=("$id")
+  fi
 done
+
+if [ ${#built[@]} -gt 0 ]; then
+  for id in "${built[@]}"; do
+    dest="$ENGINES_DIR/$id"
+    mkdir -p "$dest"
+    cp "$ROOT/engines/$id/engine.json" "$dest/engine.json"
+    cp "$ROOT/target/release/engine-$id" "$dest/engine-$id"
+    chmod +x "$dest/engine-$id"
+    echo "installed $id -> $dest"
+  done
+fi
+
+if [ ${#failed[@]} -gt 0 ]; then
+  echo "failed to build: ${failed[*]}" >&2
+  exit 1
+fi
 
 echo "Engines are discovered at host startup or with POST /api/engines/scan (button «اسکن مجدد»)."
