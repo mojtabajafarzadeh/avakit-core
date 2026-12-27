@@ -663,7 +663,12 @@ fn extra_callback_error_closes_job() {
         payload: b"not json".to_vec(),
     });
     match e.recv_msg() {
-        Message::Error { job_id, code, fatal, .. } => {
+        Message::Error {
+            job_id,
+            code,
+            fatal,
+            ..
+        } => {
             assert_eq!(job_id.as_deref(), Some("jerr"));
             assert_eq!(code, "invalid_input");
             assert!(!fatal);
