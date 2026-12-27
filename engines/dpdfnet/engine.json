@@ -1,0 +1,65 @@
+{
+  "protocol": 1,
+  "id": "dpdfnet",
+  "version": "0.1.0",
+  "kind": "denoise",
+  "exec": "engine-dpdfnet",
+  "accepts": [
+    {
+      "type": "audio",
+      "rate": 16000,
+      "channels": 1
+    }
+  ],
+  "produces": [
+    "audio"
+  ],
+  "streaming": true,
+  "languages": [],
+  "models": [
+    {
+      "id": "baseline",
+      "name": "DPDFNet baseline (sherpa-onnx release)",
+      "default": true,
+      "files": [
+        {
+          "name": "dpdfnet_baseline.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet_baseline.onnx",
+          "sha256": "debaf0e8893479fca91b8b4c1eae8db195aa8980ccc9012f5809fde2b738151a",
+          "size": 8791035
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": true
+    }
+  ],
+  "params": {
+    "mode": {
+      "type": "enum",
+      "default": "offline",
+      "options": [
+        "offline",
+        "streaming"
+      ],
+      "label": "حالت پردازش",
+      "description": "offline: کل فایل یکجا (بهترین کیفیت)؛ streaming: خروجی هم‌زمان با رسیدن صدا."
+    },
+    "attenuation_limit_db": {
+      "type": "number",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 60.0,
+      "label": "محدودیت تضعیف (dB)",
+      "description": "حداکثر تضعیف نویز به دسی‌بل؛ ۰ یعنی بدون محدودیت."
+    },
+    "threads": {
+      "type": "integer",
+      "default": 4,
+      "min": 1,
+      "max": 16,
+      "label": "تعداد thread",
+      "description": "تعداد threadهای CPU برای اجرای مدل.",
+      "advanced": true
+    }
+  }
+}

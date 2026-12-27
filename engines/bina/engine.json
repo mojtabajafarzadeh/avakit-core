@@ -1,0 +1,84 @@
+{
+  "protocol": 1,
+  "id": "bina",
+  "version": "0.1.0",
+  "kind": "ocr",
+  "exec": "engine-bina",
+  "accepts": [{"type": "image"}],
+  "produces": ["text+boxes"],
+  "streaming": false,
+  "languages": ["fa"],
+  "models": [
+    {
+      "id": "microscopy",
+      "name": "Bina 0.4 Microscopy (Rust)",
+      "default": true,
+      "files": [
+        {
+          "name": "reader.onnx",
+          "url": "https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust/resolve/126d4cc09035b60b204cdb08fa1e68588fa36b8e/models/reader.onnx",
+          "sha256": "59033bc388a3b02387dc23593b62bc8af0eef0e5076d309ae2ffb53381e3a512",
+          "size": 32591463
+        },
+        {
+          "name": "det_main.onnx",
+          "url": "https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust/resolve/126d4cc09035b60b204cdb08fa1e68588fa36b8e/models/det_main.onnx",
+          "sha256": "7e7c165543674861b21d38fe69705ad4ca651cdc068cf28ca1fbf8a93cade48b",
+          "size": 2850005
+        },
+        {
+          "name": "det_print.onnx",
+          "url": "https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust/resolve/126d4cc09035b60b204cdb08fa1e68588fa36b8e/models/det_print.onnx",
+          "sha256": "1dc6aea3a33db941c0cb991d9820dc81cdbd3e8807aa9ef5a4b9b60d207bd8ff",
+          "size": 2849985
+        },
+        {
+          "name": "vocab.json",
+          "url": "https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust/resolve/126d4cc09035b60b204cdb08fa1e68588fa36b8e/models/vocab.json",
+          "sha256": "d4330d46b65dca6f328fa6191bf02240c819ad83d9216bd9c78c13de895048dc",
+          "size": 20007
+        },
+        {
+          "name": "vocab_bidi.json",
+          "url": "https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust/resolve/126d4cc09035b60b204cdb08fa1e68588fa36b8e/models/vocab_bidi.json",
+          "sha256": "a19b9213e7f2831a865182b6c18c9b44522882dc5ad9ba29ba4989c92b6ce8bb",
+          "size": 32861
+        }
+      ],
+      "license": "CC BY-NC 4.0",
+      "commercial_use": false
+    }
+  ],
+  "params": {
+    "single": {
+      "type": "boolean",
+      "default": false,
+      "label": "حالت تک‌تشخیص (single)",
+      "description": "فقط تشخیصگر اصلی اجرا می‌شود و مسیر تشخیص چاپ نادیده گرفته می‌شود."
+    },
+    "threads": {
+      "type": "integer",
+      "default": 4,
+      "min": 1,
+      "max": 16,
+      "label": "تعداد thread",
+      "description": "تعداد threadهای CPU برای هر نشست ONNX Runtime.",
+      "advanced": true
+    },
+    "parallel": {
+      "type": "boolean",
+      "default": true,
+      "label": "اجرای موازی مسیرهای تشخیص",
+      "description": "دو مسیر تشخیصگر (اصلی و چاپ) هم‌زمان اجرا می‌شوند؛ در صورت مصرف زیاد CPU خاموش کنید.",
+      "advanced": true
+    },
+    "reader": {
+      "type": "enum",
+      "default": "reader.onnx",
+      "options": ["reader.onnx"],
+      "label": "فایل خواننده (reader)",
+      "description": "فایل مدل خوانندهٔ متن در پوشهٔ مدل.",
+      "advanced": true
+    }
+  }
+}

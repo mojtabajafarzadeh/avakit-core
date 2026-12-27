@@ -1,0 +1,253 @@
+"""Engine manifest and descriptor domain models (docs/architecture.md §۹)."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .errors import InvalidModelError
+
+ENGINE_ID_RE = re.compile(r"^[a-z0-9-]+$")
+VALID_KINDS = ("stt", "tts", "denoise", "ocr")
+VALID_ACCEPTS = ("audio", "text", "image", "pdf")
+VALID_PARAM_TYPES = ("integer", "number", "string", "boolean", "enum")
+
+
+def is_safe_relative_name(name: object) -> bool:
+    """True for a non-empty relative path using `/` separators with no `..`, `.` or drive/backslash."""
+    if not isinstance(name, str) or not name or len(name) > 512:
+        return False
+    if name.startswith("/") or "\\" in name or ":" in name or any(ord(c) < 32 for c in name):
+        return False
+    parts = name.split("/")
+    return all(p not in ("", ".", "..") for p in parts)
+
+
+@dataclass(frozen=True)
+class ModelFile:
+    name: str
+    url: str | None = None
+    sha256: str | None = None
+    size: int | None = None
+    uncompressed_sha256: str | None = None
+    uncompressed_size: int | None = None
+    # Git blob sha1 of the content (40 hex): Hugging Face exposes it for small non-LFS files
+    # that have no sha256 in the tree API. Verified only when sha256 is absent.
+    git_sha1: str | None = None
+
+    @classmethod
+    def from_dict(cls, d: Any) -> "ModelFile":
+        if not isinstance(d, dict):
+            raise InvalidModelError("model file entry must be an object")
+        name = d.get("name")
+        if not is_safe_relative_name(name):
+            raise InvalidModelError(f"invalid model file name: {name!r}")
+        size = d.get("size")
+        if size is not None and (not isinstance(size, int) or isinstance(size, bool) or size < 0):
+            raise InvalidModelError(f"invalid size for {name}")
+        git_sha1 = d.get("git_sha1")
+        if git_sha1 is not None and not isinstance(git_sha1, str):
+            raise InvalidModelError(f"invalid git_sha1 for {name}")
+        return cls(
+            name=name,
+            url=d.get("url"),
+            sha256=d.get("sha256"),
+            size=size,
+            uncompressed_sha256=d.get("uncompressed_sha256"),
+            uncompressed_size=d.get("uncompressed_size"),
+            git_sha1=git_sha1,
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {
+            "name": self.name,
+            "url": self.url,
+            "sha256": self.sha256,
+            "size": self.size,
+            "git_sha1": self.git_sha1,
+        }
+        if self.uncompressed_sha256 is not None:
+            out["uncompressed_sha256"] = self.uncompressed_sha256
+        if self.uncompressed_size is not None:
+            out["uncompressed_size"] = self.uncompressed_size
+        return out
+
+
+@dataclass(frozen=True)
+class ModelSpec:
+    id: str
+    default: bool = False
+    files: tuple[ModelFile, ...] = ()
+    license: str | None = None
+    commercial_use: bool | None = None
+    name: str | None = None
+    description: str | None = None
+    # Where the model comes from: "manifest" (declared in engine.json), "hf" (installed from a
+    # Hugging Face URL) or "zip" (installed from an uploaded zip model pack).
+    source: str = "manifest"
+    source_url: str | None = None
+    revision: str | None = None
+
+    @property
+    def custom(self) -> bool:
+        """True for models installed from Hugging Face or a zip (not declared in engine.json)."""
+        return self.source != "manifest"
+
+    @classmethod
+    def from_dict(cls, d: Any) -> "ModelSpec":
+        if not isinstance(d, dict):
+            raise InvalidModelError("model entry must be an object")
+        mid = d.get("id")
+        if not isinstance(mid, str) or not mid:
+            raise InvalidModelError("model entry needs a string id")
+        files = d.get("files") or []
+        if not isinstance(files, list):
+            raise InvalidModelError(f"model {mid}: files must be a list")
+        return cls(
+            id=mid,
+            default=bool(d.get("default", False)),
+            files=tuple(ModelFile.from_dict(f) for f in files),
+            license=d.get("license"),
+            commercial_use=d.get("commercial_use"),
+            name=d.get("name"),
+            description=d.get("description"),
+        )
+
+
+@dataclass(frozen=True)
+class EngineManifest:
+    protocol: int
+    id: str
+    version: str
+    kind: str
+    exec: str
+    accepts: tuple[dict[str, Any], ...] = ()
+    produces: tuple[str, ...] = ()
+    streaming: bool = False
+    languages: tuple[str, ...] = ()
+    models: tuple[ModelSpec, ...] = ()
+    params: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, d: Any) -> "EngineManifest":
+        if not isinstance(d, dict):
+            raise InvalidModelError("manifest must be a JSON object")
+        for key in ("protocol", "id", "version", "kind", "exec"):
+            if key not in d:
+                raise InvalidModelError(f"manifest missing required field `{key}`")
+        protocol = d["protocol"]
+        if not isinstance(protocol, int) or isinstance(protocol, bool) or protocol != 1:
+            raise InvalidModelError(f"unsupported protocol version: {protocol!r} (expected 1)")
+        eid = d["id"]
+        if not isinstance(eid, str) or not ENGINE_ID_RE.match(eid):
+            raise InvalidModelError(f"invalid engine id: {eid!r}")
+        version = d["version"]
+        if not isinstance(version, str) or not version:
+            raise InvalidModelError("engine version must be a non-empty string")
+        kind = d["kind"]
+        if kind not in VALID_KINDS:
+            raise InvalidModelError(f"invalid kind: {kind!r} (expected one of {VALID_KINDS})")
+        exe = d["exec"]
+        if (
+            not isinstance(exe, str)
+            or not exe
+            or "/" in exe
+            or "\\" in exe
+            or exe in (".", "..")
+        ):
+            raise InvalidModelError(f"exec must be a file name inside the engine directory: {exe!r}")
+        accepts = d.get("accepts") or []
+        if not isinstance(accepts, list):
+            raise InvalidModelError("accepts must be a list")
+        for a in accepts:
+            if not isinstance(a, dict) or a.get("type") not in VALID_ACCEPTS:
+                raise InvalidModelError(f"invalid accepts entry: {a!r}")
+        produces = d.get("produces") or []
+        if not isinstance(produces, list) or not all(isinstance(p, str) for p in produces):
+            raise InvalidModelError("produces must be a list of strings")
+        languages = d.get("languages") or []
+        if not isinstance(languages, list) or not all(isinstance(x, str) for x in languages):
+            raise InvalidModelError("languages must be a list of strings")
+        models = d.get("models") or []
+        if not isinstance(models, list):
+            raise InvalidModelError("models must be a list")
+        params = d.get("params") or {}
+        if not isinstance(params, dict):
+            raise InvalidModelError("params must be an object")
+        for name, schema in params.items():
+            if not isinstance(schema, dict) or schema.get("type") not in VALID_PARAM_TYPES:
+                raise InvalidModelError(f"invalid param schema for `{name}`")
+            if schema.get("type") == "enum" and not schema.get("options"):
+                raise InvalidModelError(f"enum param `{name}` has no options")
+        return cls(
+            protocol=protocol,
+            id=eid,
+            version=version,
+            kind=kind,
+            exec=exe,
+            accepts=tuple(accepts),
+            produces=tuple(produces),
+            streaming=bool(d.get("streaming", False)),
+            languages=tuple(languages),
+            models=tuple(ModelSpec.from_dict(m) for m in models),
+            params=params,
+        )
+
+    def default_model_id(self) -> str | None:
+        for m in self.models:
+            if m.default:
+                return m.id
+        return self.models[0].id if self.models else None
+
+    def accept_types(self) -> tuple[str, ...]:
+        return tuple(a.get("type") for a in self.accepts if isinstance(a, dict))
+
+
+@dataclass(frozen=True)
+class EngineDescriptor:
+    """Manifest plus its location on disk."""
+
+    manifest: EngineManifest
+    engine_dir: Path
+
+    @property
+    def id(self) -> str:
+        return self.manifest.id
+
+    @property
+    def exec_path(self) -> Path:
+        return self.engine_dir / self.manifest.exec
+
+    def to_dict(self) -> dict[str, Any]:
+        m = self.manifest
+        return {
+            "id": m.id,
+            "version": m.version,
+            "kind": m.kind,
+            "exec": m.exec,
+            "accepts": list(m.accepts),
+            "produces": list(m.produces),
+            "streaming": m.streaming,
+            "languages": list(m.languages),
+            "default_model": m.default_model_id(),
+            "models": [
+                {
+                    "id": mod.id,
+                    "default": mod.default,
+                    "license": mod.license,
+                    "commercial_use": mod.commercial_use,
+                    "files": [
+                        {
+                            "name": f.name,
+                            "url": f.url,
+                            "sha256": f.sha256,
+                            "size": f.size,
+                        }
+                        for f in mod.files
+                    ],
+                }
+                for mod in m.models
+            ],
+            "params": m.params,
+        }

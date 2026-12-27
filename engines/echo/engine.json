@@ -1,0 +1,16 @@
+{
+  "protocol": 1,
+  "id": "echo",
+  "version": "0.1.0",
+  "kind": "stt",
+  "exec": "engine-echo",
+  "accepts": [{"type": "audio", "rate": 16000, "channels": 1}, {"type": "text"}],
+  "produces": ["text"],
+  "streaming": true,
+  "languages": ["fa", "en"],
+  "models": [],
+  "params": {
+    "threads": {"type": "integer", "default": 4, "min": 1, "max": 16},
+    "mode": {"type": "enum", "default": "echo", "options": ["echo", "letters", "big64k", "big8m"]}
+  }
+}

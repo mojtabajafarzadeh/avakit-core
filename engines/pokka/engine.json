@@ -1,0 +1,297 @@
+{
+  "protocol": 1,
+  "id": "pokka",
+  "version": "0.1.0",
+  "kind": "tts",
+  "exec": "engine-pokka",
+  "accepts": [
+    {
+      "type": "text"
+    },
+    {
+      "type": "audio",
+      "rate": 24000,
+      "channels": 1,
+      "optional": true
+    }
+  ],
+  "produces": [
+    "audio"
+  ],
+  "streaming": true,
+  "languages": [
+    "fa",
+    "en"
+  ],
+  "models": [
+    {
+      "id": "pokka-mini-q8",
+      "name": "Pokka Mini Q8",
+      "default": true,
+      "files": [
+        {
+          "name": "model.safetensors",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/model.safetensors",
+          "sha256": "a3f068aac433298ef35342c3772db2a533eccaa56708a12475f5cb92eabb4b38",
+          "size": 151480484
+        },
+        {
+          "name": "config.json",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/config.json",
+          "sha256": "922dfef2404444a5af40c72bc019363ff2ef17d15fca06c633aff15bd985d3f5",
+          "size": 1687
+        },
+        {
+          "name": "tokenizer-v5.json",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/tokenizer-v5.json",
+          "sha256": "631b948cc618319785a833f1d210b2d4c4278e7a2690cc0d559578e771036b46",
+          "size": 961201
+        },
+        {
+          "name": "frontend-pin.json",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/frontend-pin.json",
+          "sha256": "a3079a793bba5eaf3c02d3e2b0283503d0d7a0dc83861bd37286e7e7d1cd40b1",
+          "size": 22034
+        },
+        {
+          "name": "voices/voices.json",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/voices/voices.json",
+          "sha256": "59790571d77d2a0755769f8ffa9c86dd56fbc0e2f5da89b153944ced31081058",
+          "size": 19620
+        },
+        {
+          "name": "voices/presets/fa.safetensors",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/voices/presets/fa.safetensors",
+          "sha256": "a833a0831d6aead58444c5a7dd1129a2ea5dec3543ac988719a14bff5df32ee4",
+          "size": 8568
+        },
+        {
+          "name": "assets/en_gb.json.gz",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/assets/en_gb.json.gz",
+          "sha256": "d428710d59953a0025471750112ba8c60f2e9c355d6127cc3341d49097242a55",
+          "size": 1425942
+        },
+        {
+          "name": "assets/en_pos.bin.gz",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/assets/en_pos.bin.gz",
+          "sha256": "27a7d8252ec54e0d1606bc749c2bb6ca30bd135a6b5ca90b1f0f3fdc8dd636e0",
+          "size": 1289314
+        },
+        {
+          "name": "assets/en_us.json.gz",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/assets/en_us.json.gz",
+          "sha256": "321b89f9cb51f374bee52c06d29a12af8bace6319266568d37c61185163f99b0",
+          "size": 1347651
+        },
+        {
+          "name": "assets/fr_ipa.json.gz",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/assets/fr_ipa.json.gz",
+          "sha256": "48d90776a0cbcf27e947a4a48f24c73117ae3a2aba37d53ea1568740a9e3dae9",
+          "size": 1087353
+        },
+        {
+          "name": "assets/ru_stress.json.gz",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/assets/ru_stress.json.gz",
+          "sha256": "c90d5eb5144d828b1ba92b423ead39d18c765eef3060e3345f5afb5688539901",
+          "size": 2319790
+        },
+        {
+          "name": "assets/zh_phrases.json.gz",
+          "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-mini-q8/assets/zh_phrases.json.gz",
+          "sha256": "b96fcd897a3e9c58260b51afbac017f6c9994fb1e1851205fc45f6a199a97837",
+          "size": 1803247
+        }
+      ],
+      "license": "Apache-2.0 (pokka; Mimi CC-BY-4.0; Persian voice Mana-TTS CC0-1.0)",
+      "commercial_use": true
+    },
+    {
+      "id": "pokka-q8",
+      "name": "Pokka Q8 (~497 MB)",
+      "default": false,
+      "license": "Apache-2.0 (pokka; Mimi CC-BY-4.0; Persian voice Mana-TTS CC0-1.0)",
+      "commercial_use": true,
+      "files": [
+        {"name": "model.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/model.safetensors", "sha256": "ab8ede4792d1efb9ac0d91825737ed9ae44c7ffdb93ef98463a57afc1f11b514", "size": 486576568},
+        {"name": "config.json", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/config.json", "sha256": "fdae4ba6ff648fcf19ab3fa12643a368f14ce7aa0cdfb2a7eecb14850301c23f", "size": 1683},
+        {"name": "tokenizer-v5.json", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/tokenizer-v5.json", "sha256": "631b948cc618319785a833f1d210b2d4c4278e7a2690cc0d559578e771036b46", "size": 961201},
+        {"name": "frontend-pin.json", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/frontend-pin.json", "sha256": "a3079a793bba5eaf3c02d3e2b0283503d0d7a0dc83861bd37286e7e7d1cd40b1", "size": 22034},
+        {"name": "voices/voices.json", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/voices.json", "sha256": "615dabde306764eafbd84afba8a6a74f51e4f7ad661e0b83fb7453d7155beb7d", "size": 25971},
+        {"name": "voices/ATTRIBUTION.md", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/ATTRIBUTION.md", "git_sha1": "4d3df69552c5239cdd0828342788a65ac7b53ca3", "size": 7961},
+        {"name": "assets/LICENSES.md", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/assets/LICENSES.md", "git_sha1": "b5de09875e9b0f2cd804b55e6dbdf59fd996dc50", "size": 1659},
+        {"name": "assets/READINGS-LICENSES.txt", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/assets/READINGS-LICENSES.txt", "git_sha1": "a8f2864e8c7b3e4b9e777e0742a994539fe3f4ee", "size": 2691},
+        {"name": "assets/en_gb.json.gz", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/assets/en_gb.json.gz", "sha256": "d428710d59953a0025471750112ba8c60f2e9c355d6127cc3341d49097242a55", "size": 1425942},
+        {"name": "assets/en_pos.bin.gz", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/assets/en_pos.bin.gz", "sha256": "27a7d8252ec54e0d1606bc749c2bb6ca30bd135a6b5ca90b1f0f3fdc8dd636e0", "size": 1289314},
+        {"name": "assets/en_us.json.gz", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/assets/en_us.json.gz", "sha256": "321b89f9cb51f374bee52c06d29a12af8bace6319266568d37c61185163f99b0", "size": 1347651},
+        {"name": "assets/fr_ipa.json.gz", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/assets/fr_ipa.json.gz", "sha256": "48d90776a0cbcf27e947a4a48f24c73117ae3a2aba37d53ea1568740a9e3dae9", "size": 1087353},
+        {"name": "assets/ru_stress.json.gz", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/assets/ru_stress.json.gz", "sha256": "c90d5eb5144d828b1ba92b423ead39d18c765eef3060e3345f5afb5688539901", "size": 2319790},
+        {"name": "assets/zh_phrases.json.gz", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/assets/zh_phrases.json.gz", "sha256": "b96fcd897a3e9c58260b51afbac017f6c9994fb1e1851205fc45f6a199a97837", "size": 1803247},
+        {"name": "voices/presets/ar.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/ar.safetensors", "sha256": "7cd2e8bf1fd64ee7e47c80219743727228f167bb92a3137eaad19eb292c3b87d", "size": 8624},
+        {"name": "voices/presets/bn.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/bn.safetensors", "sha256": "28af1a02da5e5cf2c6cd9dde54934e20f727be27a8957d07ad41c0701e758c4e", "size": 8552},
+        {"name": "voices/presets/cs.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/cs.safetensors", "sha256": "5d13434450fb7aec5ecc6e247b5f42595e785e9e1e0914864de981dba593e779", "size": 8600},
+        {"name": "voices/presets/de.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/de.safetensors", "sha256": "ae3b7cd063d6e46017d70959df4f44ddc490850fa3519c76105e3f3490f08949", "size": 8064},
+        {"name": "voices/presets/en-au-m.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/en-au-m.safetensors", "sha256": "55945123010e36f855275dfdda94ac04ca15f609497daad2ef555a25b3fef396", "size": 8608},
+        {"name": "voices/presets/en-gb-f.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/en-gb-f.safetensors", "sha256": "a751f195ef83bce4785d766a00def0a60134a8dc4699115de21ad01098ae3497", "size": 8608},
+        {"name": "voices/presets/en-gb-m.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/en-gb-m.safetensors", "sha256": "4c4d727291d330dc415f79d0b247a0d00ca6677477eb75eb9fc30677f5159f1f", "size": 8608},
+        {"name": "voices/presets/en-gb-m2.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/en-gb-m2.safetensors", "sha256": "151a3a720d9350896836b28ef1ecafd3e61956b8bc072d43d31fbe1b6c9925b1", "size": 8608},
+        {"name": "voices/presets/en-gb-m3.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/en-gb-m3.safetensors", "sha256": "bf5104d9a2a7984f06797330b73848f049da648324b34b21afc5704e338b7d2c", "size": 6296},
+        {"name": "voices/presets/en-intl-f.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/en-intl-f.safetensors", "sha256": "46e70765937a0d45d8a5e59133f45fec5f53676e48c603828c97f83a7b5c13b8", "size": 8608},
+        {"name": "voices/presets/en-intl-m.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/en-intl-m.safetensors", "sha256": "2882f57827e82754390c290779cac03889acde3407a97132f44e582796eab0b5", "size": 8616},
+        {"name": "voices/presets/en-us-f.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/en-us-f.safetensors", "sha256": "be449ded6dae9556589dde9accdc56328596982e68df619246ee73a526fd2989", "size": 8608},
+        {"name": "voices/presets/en-us-f2.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/en-us-f2.safetensors", "sha256": "b47676c4fb205cb32ae8b869f8787d30d54c2ded50cd62e2a0730eb6b257ab5a", "size": 8616},
+        {"name": "voices/presets/en-us-m.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/en-us-m.safetensors", "sha256": "c6087d75fbc9541d9a7697be533c83bc1f32cb2960104d879ecab9a6cdc207f5", "size": 7112},
+        {"name": "voices/presets/en-us-m2.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/en-us-m2.safetensors", "sha256": "602350dde103ab48ba053445220bbbf92c23f1a3854cf4f312ee56c93b738247", "size": 8616},
+        {"name": "voices/presets/es-m.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/es-m.safetensors", "sha256": "9ab9640f3fac9adf05f9907c8b01f0c81a928f1fac09db6e4378f669cabfc6f1", "size": 8624},
+        {"name": "voices/presets/es.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/es.safetensors", "sha256": "287ce6401fcf41cd360a6396a89200ef327c99a036b8200f37f299bf1df0113c", "size": 8624},
+        {"name": "voices/presets/fa.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/fa.safetensors", "sha256": "a833a0831d6aead58444c5a7dd1129a2ea5dec3543ac988719a14bff5df32ee4", "size": 8568},
+        {"name": "voices/presets/fr.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/fr.safetensors", "sha256": "a58e1569d61615b6ee6ae48aa056803d665b25b8410e0bbcf7aaa403a100d006", "size": 8056},
+        {"name": "voices/presets/hi-m.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/hi-m.safetensors", "sha256": "e64ce90eedf07c4950ccc3dd25dc087e1619e18a4f05e0ba82c3fad12e0a6d56", "size": 8584},
+        {"name": "voices/presets/hi.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/hi.safetensors", "sha256": "143362e6ece2635639f54adcc57bd1920c9fe2497087d3bccb70d70b7a67762b", "size": 8592},
+        {"name": "voices/presets/id.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/id.safetensors", "sha256": "31543bb7c389cdcb39120674329ab41b85207ad49d97db08fb5eaae747d43d92", "size": 8600},
+        {"name": "voices/presets/it.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/it.safetensors", "sha256": "679f524fe0769eb3428b3fc3ad2fe53ce3591c514bb44804a65a704597390140", "size": 8616},
+        {"name": "voices/presets/ja-f.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/ja-f.safetensors", "sha256": "5329c32d0710a25a4c457f90adb0cb001a443514fc9cad785f3f3724ceac2c0f", "size": 8616},
+        {"name": "voices/presets/ja.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/ja.safetensors", "sha256": "8f2c217fc7eee69649d3f1cc82cb0aa01ac18f4c01e96ca7f800b06b128bdce1", "size": 8624},
+        {"name": "voices/presets/ko-f.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/ko-f.safetensors", "sha256": "92e967f29a475d6794d9d37f1828f2fa189dc04b0da66957182defb7d3fd5459", "size": 7344},
+        {"name": "voices/presets/ko.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/ko.safetensors", "sha256": "25680205d3c3cdc4ff418db7b933719a036a5147e675441df437c59316688881", "size": 8616},
+        {"name": "voices/presets/nl.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/nl.safetensors", "sha256": "21e470b7c00ca2e3fb3f404b6dec0b0f18bc832b3d64ebe9a07fe78f78542fee", "size": 8592},
+        {"name": "voices/presets/pl.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/pl.safetensors", "sha256": "94f32d073c1318cba8c482df269284af08f12d7a76bcaef3cd76ba8fc32d79fa", "size": 8592},
+        {"name": "voices/presets/pt.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/pt.safetensors", "sha256": "aa40e47ef166b881b024610d92178f53052787a0915748ae0533231f1c4d0fee", "size": 8624},
+        {"name": "voices/presets/ru-f.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/ru-f.safetensors", "sha256": "2f5ef3e780ac2237c9b8bbee7a078979db67bf267f956a0d16363f615a2fd3c6", "size": 8624},
+        {"name": "voices/presets/ru.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/ru.safetensors", "sha256": "dfd2c49b874690cab695c092841577facddf1063d36a2c009642852f34d17783", "size": 8616},
+        {"name": "voices/presets/sv.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/sv.safetensors", "sha256": "1b28c02c1fd12fdf1276fa3813e3837e4fac8ae57c21c30bf43403800e925bd9", "size": 8592},
+        {"name": "voices/presets/th.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/th.safetensors", "sha256": "faf329f46ea5a6761db492c095761f9ee17e62ce8ed97354315558c117c3a12b", "size": 8592},
+        {"name": "voices/presets/tr.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/tr.safetensors", "sha256": "ba19b2061113bbd51a2b43376e2fa894689860182e1cb1ccee1afc486ae7a489", "size": 8592},
+        {"name": "voices/presets/uk.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/uk.safetensors", "sha256": "535c1d68a21f67aa22550fc5009871597b36f57b7b258ac15d2e036ee54f4099", "size": 8584},
+        {"name": "voices/presets/ur.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/ur.safetensors", "sha256": "f74030d1a6c9b0f2addc87031c11de1fa15acb385b73e58d6ee51eb582491565", "size": 8592},
+        {"name": "voices/presets/vi.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/vi.safetensors", "sha256": "76122734ab24c52a1baed597fddade3b72751a80833299bcd87c3ea4137668d3", "size": 8088},
+        {"name": "voices/presets/yue.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/yue.safetensors", "sha256": "3e286f38d1dd35591308b836ae2c426315869beb2e17f8c6e98ae20e3f5286af", "size": 8600},
+        {"name": "voices/presets/zh.safetensors", "url": "https://huggingface.co/bgub/pokka/resolve/b446ce463298e0b45565b8885c6ab5d74b5e141e/pokka-q8/voices/presets/zh.safetensors", "sha256": "ac9671f4f53fc58dc59d0d48b495043d9fea882678dc3a10547a15b78a501b2f", "size": 8584}
+      ]
+    }
+  ],
+  "params": {
+    "language": {
+      "type": "enum",
+      "default": "fa",
+      "options": [
+        "fa",
+        "en"
+      ],
+      "label": "زبان",
+      "description": "زبان متن ورودی برای تلفظ (فارسی یا انگلیسی)"
+    },
+    "voice": {
+      "type": "string",
+      "default": "fa",
+      "label": "صدا (voice)",
+      "description": "شناسه صدای آماده یا کد زبان؛ fa در همهٔ مدل‌ها هست و مدل pokka-q8 شناسه‌های بیشتری مثل en، en-us-f، en-us-m، en-gb-m، en-gb-f، en-au-m دارد. اگر شناسه دقیق نباشد، صدای پیش‌فرض همان زبان/گونه انتخاب می‌شود.",
+      "choices_from": {
+        "from": "model_files",
+        "prefix": "voices/presets/",
+        "suffix": ".safetensors"
+      }
+    },
+    "voice_clone": {
+      "type": "boolean",
+      "default": false,
+      "label": "کپی صدا از فایل صوتی",
+      "description": "به‌جای صدای آماده، صدا از یک کلیپ مرجع ۲۴ کیلوهرتز مونو (حداکثر ۵ ثانیه) کپی می‌شود."
+    },
+    "voice_consent": {
+      "type": "boolean",
+      "default": false,
+      "label": "اجازه صاحب صدا را دارم",
+      "description": "هنگام فعال بودن کپی صدا الزامی است."
+    },
+    "normalize": {
+      "type": "boolean",
+      "default": true,
+      "label": "نرمال‌سازی متن فارسی",
+      "description": "پیش از تلفظ، متن فارسی نرمال‌سازی می‌شود (ارقام، نیم‌فاصله و ...)."
+    },
+    "temp": {
+      "type": "number",
+      "default": 0.25,
+      "min": 0.0,
+      "max": 1.5,
+      "label": "دمای نمونه‌گیری (temp)",
+      "description": "کمتر: صدای پایدارتر؛ بیشتر: تنوع بیشتر در گفتار."
+    },
+    "seed": {
+      "type": "integer",
+      "default": 470,
+      "min": 0,
+      "max": 4294967295,
+      "label": "بذر تصادفی (seed)",
+      "description": "با seed و متن یکسان، خروجی تکرارپذیر است."
+    },
+    "threads": {
+      "type": "integer",
+      "default": 4,
+      "min": 1,
+      "max": 16,
+      "label": "تعداد thread",
+      "description": "تعداد threadهای CPU هسته (۱ تا ۱۶).",
+      "advanced": true
+    },
+    "q8_flow": {
+      "type": "boolean",
+      "default": false,
+      "label": "کوانتایز q8 شبکه flow",
+      "description": "وزن‌های متراکم شبکه flow هنگام بارگذاری به q8 کوانتایز می‌شوند (حافظه و پهنای باند کمتر؛ ممکن است کیفیت کمی تغییر کند).",
+      "advanced": true
+    },
+    "voice_variety": {
+      "type": "string",
+      "default": "",
+      "label": "گونه/لهجه (variety)",
+      "description": "گونه/لهجه صدا و تلفظ انگلیسی: en-US، en-GB یا en-AU. برای صدای پیش‌فرض همان گونه و دیکشنری تلفظ متن استفاده می‌شود؛ وقتی voice شناسهٔ دقیق نیست روی انتخاب صدا هم اثر دارد. خالی: پیش‌فرض.",
+      "advanced": true
+    },
+    "eos_threshold": {
+      "type": "number",
+      "default": -4.0,
+      "min": -10.0,
+      "max": 0.0,
+      "label": "آستانه توقف (eos_threshold)",
+      "description": "آستانه لاجیت پایان جمله؛ بالاتر (مثلاً -2) جمله را زودتر و پایین‌تر (-6) دیرتر تمام می‌کند.",
+      "advanced": true
+    },
+    "steps_after_eos": {
+      "type": "integer",
+      "default": 2,
+      "min": 0,
+      "max": 16,
+      "label": "گام‌های پس از تشخیص پایان",
+      "description": "تعداد گام‌های تولید صدا پس از تشخیص پایان جمله (برای نبریدن انتهای واژه).",
+      "advanced": true
+    },
+    "min_steps_before_eos": {
+      "type": "integer",
+      "default": 6,
+      "min": 0,
+      "max": 128,
+      "label": "حداقل گام پیش از پایان",
+      "description": "تا این تعداد گام، جمله نمی‌تواند تمام شود (مناسب جمله‌های کوتاه).",
+      "advanced": true
+    },
+    "max_steps": {
+      "type": "integer",
+      "default": 300,
+      "min": 16,
+      "max": 2000,
+      "label": "حداکثر گام‌های تولید",
+      "description": "سقف گام‌های تولید صدا برای هر درخواست؛ هر گام حدود ۸۰ میلی‌ثانیه صدا می‌سازد.",
+      "advanced": true
+    },
+    "chunk_frames": {
+      "type": "integer",
+      "default": 4,
+      "min": 1,
+      "max": 64,
+      "label": "اندازه قطعه خروجی (چند فریم)",
+      "description": "تعداد فریم در هر قطعه PCM ارسالی؛ کوچک‌تر: شروع پخش زودتر ولی ارسال‌های بیشتر.",
+      "advanced": true
+    }
+  }
+}

@@ -1,0 +1,69 @@
+# استفاده از avakit-core در رابط‌های دیگر
+
+این ریپو هسته و API آواکیت است و می‌تواند مستقیماً توسط هر رابط دیگری (اپ دسکتاپ ویندوز، CLI، موبایل، …)
+مصرف شود. دو راه اصلی وجود دارد:
+
+## ۱. استفاده از API محلی (HTTP + WebSocket)
+
+هسته یک سرویس FastAPI است که روی `127.0.0.1` اجرا می‌شود و همهٔ قابلیت‌ها را از طریق HTTP و WebSocket
+ارائه می‌دهد. رابط جدید فقط باید با همین API حرف بزند؛ مسیرها و پروتکل تغییر نمی‌کنند.
+
+```python
+from avakit.config import Settings
+from avakit.main import create_app
+
+app = create_app(settings=Settings(port=8765), token="...", token_provided=True)
+# uvicorn avakit.main:create_app --factory --port 8765
+```
+
+نکات:
+
+- **داده‌ها:** پوشهٔ داده با `Settings(data_dir=...)` یا `AVAKIT_DATA_DIR` قابل تنظیم است؛ ساختار آن
+  `engines/`، `models/`، `artifacts/`، `logs/` و `avakit.db` است. هر رابط می‌تواند پوشهٔ دادهٔ خودش را بدهد.
+- **توکن:** همهٔ `/api/*`ها به‌جز `/api/health` توکن `X-Avakit-Token` (یا `?token=` برای URLهای مدیا و
+  WebSocket) می‌خواهند. `create_app` در حالت `token_provided=False` توکن را از `AVAKIT_TOKEN` یا تصادفی می‌سازد.
+- **مسیرهای اصلی:** `/api/health`، `/api/engines`، `/api/engines/{id}`، `/api/jobs`، `/api/jobs/{id}`،
+  `/api/jobs/{id}/cancel`، `/api/artifacts`، `/api/models`، `/api/models/{engine}/{id}/download`،
+  `/api/models/hf/preview`، `/api/models/hf/install`، `/api/models/install-zip`، `/api/uploads`،
+  `/api/settings`، `/api/pipelines`، `/api/pipelines/{id}/run`، `/api/pipelines/runs/{run_id}`.
+- **WebSocketها:** `/ws` (رویدادهای `job://*`، `pipeline://*`، `engine://status`) و `/ws/mic` (ورودی
+  زندهٔ میکروفون؛ PCM خام f32le مونو و دستورهای `start`/`end`/`cancel`).
+- **فرمت نتیجه:** پاسخ خطاها همیشه `{"code": "...", "message": "..."}` است.
+
+`create_app` پارامترهای `extra_routers` (برای افزودن مسیرهای مخصوص رابط، مثل `/api/notices`) و
+`static_dir` (برای سرو یک SPA ساخته‌شده) را هم می‌پذیرد.
+
+جزئیات کامل مسیرها در `docs/architecture.md` (§API) و قرارداد رویدادها/پیام‌ها در `docs/protocol.md` است.
+
+## ۲. استفادهٔ مستقیم از هسته‌ها (Engine Protocol v1)
+
+هر هسته یک پروسهٔ جدا (sidecar) با یک فایل `engine.json` است که با Engine Protocol v1 روی stdin/stdout
+حرف می‌زند (فریم‌های length-prefixed، پیام‌های `hello`/`load`/`start`/`audio_in`/`text_in`/`file_in`/`end`/
+`result`/`audio_out`/`done`/`cancelled`/`error`). رابط‌های غیرپایتونی می‌توانند:
+
+- باینری‌های ساخته‌شدهٔ `engine-<id>` را همراه `engine.json` در پوشهٔ `engines` یک host یا هر برنامهٔ دیگری
+  اجرا کنند و مستقیماً با آن‌ها طبق `docs/protocol.md` حرف بزنند؛
+- یا crateهای Rust این ریپو را استفاده کنند:
+  - `engine-protocol` — encode/decode پیام‌ها، manifest (`engine.json`) و کدهای خطا؛
+  - `engine-sdk` — پیاده‌سازی `Engine` را به یک پروسهٔ sidecar کامل (reader/writer/inference thread، cancel،
+    خطاها، CPU check) تبدیل می‌کند؛
+  - `fa-text` — نرمال‌سازی متن فارسی، ارقام و تاریخ جلالی.
+
+ساخت هسته‌ها (بدون اینترنت با آرشیوهای native؛ جزئیات در `docs/architecture.md` §۱۴):
+
+```bash
+SHERPA_ONNX_ARCHIVE_DIR=... ORT_LIB_PATH=... ./install-engines.sh tinyasr pokka dpdfnet bina
+# یا فقط build:
+cargo build --release -p engine-echo
+```
+
+خروجی هر هسته در `<data_dir>/engines/<id>/` قرار می‌گیرد و در شروع host (یا با `POST /api/engines/scan`)
+شناخته می‌شود. هستهٔ جدید فقط با گذاشتن `engine.json` و باینری‌اش اضافه می‌شود و نیازی به تغییر کد host
+یا UI ندارد (`docs/add-engine.md`).
+
+## ۳. مدل‌ها و لایسنس
+
+- مدل‌ها در git نیستند؛ URL، حجم و SHA-256 هر فایل در `engine.json` همان هسته است و فقط با کلیک کاربر
+  دانلود می‌شوند. پس از نصب، برنامه بدون اینترنت کار می‌کند.
+- لایسنس کد GPL-3.0-or-later است؛ noticeهای اجزای core در `LICENSE_NOTICES.md` این ریپو آمده‌اند.
+  هستهٔ OCR باینا با لایسنس CC BY-NC 4.0 (غیرتجاری) جدا از توزیع GPL ارائه می‌شود.

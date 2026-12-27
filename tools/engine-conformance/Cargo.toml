@@ -1,0 +1,19 @@
+[package]
+name = "engine-conformance"
+description = "Engine Protocol v1 conformance tester: spawns an engine and runs the mandatory scenarios of docs/protocol.md §14"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "engine_conformance"
+path = "src/lib.rs"
+
+[[bin]]
+name = "engine-conformance"
+path = "src/main.rs"
+
+[dependencies]
+engine-protocol = { path = "../../crates/engine-protocol" }
+serde_json = "1"

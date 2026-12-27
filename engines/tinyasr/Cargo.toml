@@ -1,0 +1,17 @@
+[package]
+name = "engine-tinyasr"
+description = "STT engine: tinyasr (vendored from VoxaLocal commit 8d642644)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "engine-tinyasr"
+path = "src/main.rs"
+
+[dependencies]
+engine-protocol = { path = "../../crates/engine-protocol" }
+engine-sdk = { path = "../../crates/engine-sdk" }
+serde_json = "1"
+tinyasr = { path = "vendor/tinyasr" }

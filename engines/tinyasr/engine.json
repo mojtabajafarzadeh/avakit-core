@@ -1,0 +1,110 @@
+{
+  "protocol": 1,
+  "id": "tinyasr",
+  "version": "0.1.0",
+  "kind": "stt",
+  "exec": "engine-tinyasr",
+  "accepts": [
+    {
+      "type": "audio",
+      "rate": 16000,
+      "channels": 1
+    }
+  ],
+  "produces": [
+    "text"
+  ],
+  "streaming": true,
+  "languages": [
+    "fa",
+    "en"
+  ],
+  "models": [
+    {
+      "id": "en-fa",
+      "name": "tinyasr en-fa",
+      "default": true,
+      "files": [
+        {
+          "name": "en-fa.tzf",
+          "url": "https://raw.githubusercontent.com/amirrezamortazavifard/VoxaLocal/8d642644def2aa88ed47908db3bb71163f25b207/models/en-fa.tzf.gz",
+          "sha256": "026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411",
+          "size": 30111631,
+          "uncompressed_sha256": "35464d05b0f542c898a1194fb7d5abcb99f2743760abcf4dc48934e08a0583c8",
+          "uncompressed_size": 34619127
+        },
+        {
+          "name": "silero_vad.onnx",
+          "url": "https://raw.githubusercontent.com/amirrezamortazavifard/VoxaLocal/8d642644def2aa88ed47908db3bb71163f25b207/src-tauri/models/silero_vad.onnx.gz",
+          "sha256": "cf8770c9376f65ffb8c6667bbca0edb993d9768902b3a0200b1041bcb16adaa4",
+          "size": 1945092,
+          "uncompressed_sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+          "uncompressed_size": 2327524
+        }
+      ],
+      "license": "GPL-3.0-or-later",
+      "commercial_use": true
+    },
+    {
+      "id": "shenava-rizeh-v1.6",
+      "name": "Shenava Rizeh v1.6",
+      "default": false,
+      "files": [
+        {
+          "name": "shenava-rizeh-v1.6.tzf",
+          "url": "https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6/resolve/ba40e475ebb59484ef5ffbfdd7cb030848525e34/shenava-rizeh-v1.6.tzf",
+          "sha256": "df181fd7664592c013d0b8346f41331be16c50ddc7ddea8c38bbc3abe9965fc1",
+          "size": 34619127
+        },
+        {
+          "name": "silero_vad.onnx",
+          "url": "https://raw.githubusercontent.com/amirrezamortazavifard/VoxaLocal/8d642644def2aa88ed47908db3bb71163f25b207/src-tauri/models/silero_vad.onnx.gz",
+          "sha256": "cf8770c9376f65ffb8c6667bbca0edb993d9768902b3a0200b1041bcb16adaa4",
+          "size": 1945092,
+          "uncompressed_sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+          "uncompressed_size": 2327524
+        }
+      ],
+      "license": "GPL-3.0-or-later",
+      "commercial_use": true
+    }
+  ],
+  "params": {
+    "language": {
+      "type": "enum",
+      "default": "fa",
+      "options": [
+        "fa",
+        "en"
+      ],
+      "label": "زبان",
+      "description": "زبان گفتار ورودی"
+    },
+    "beam": {
+      "type": "integer",
+      "default": 4,
+      "min": 1,
+      "max": 8,
+      "label": "beam",
+      "description": "عرض beam در بازرمزگشایی جمله باز؛ ۱ یعنی حریصانه (سریع‌ترین)."
+    },
+    "threads": {
+      "type": "integer",
+      "default": 4,
+      "min": 1,
+      "max": 16,
+      "label": "تعداد thread",
+      "description": "تعداد threadهای CPU برای مراحل سنگین مدل.",
+      "advanced": true
+    },
+    "decode_rtf": {
+      "type": "number",
+      "default": 0.1,
+      "min": 0.01,
+      "max": 1.0,
+      "label": "نسبت زمان بازرمزگشایی (decode_rtf)",
+      "description": "تخمین زمان بازرمزگشایی نسبت به طول صدا برای فاصله‌گذاری بازخوانی جمله باز؛ کمتر: بازخوانی بیشتر و دقیق‌تر، بیشتر: سبک‌تر.",
+      "advanced": true
+    }
+  }
+}

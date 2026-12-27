@@ -1,0 +1,10 @@
+# Build-time only: fast-dpdfnet 0.1.0 (https://github.com/suyash-singh101/fast-dpdfnet) plus the
+# ONNX exporter it needs for the T=1 optimization:
+#   fast-dpdfnet optimize --mode t1
+# fast-dpdfnet itself depends on numpy>=1.24.0 and onnxruntime>=1.17.0.
+# The runtime host and engines never import these packages.
+fast-dpdfnet==0.1.0
+onnx>=1.15.0
+onnxscript>=0.1.0
+numpy>=1.24.0
+onnxruntime>=1.17.0

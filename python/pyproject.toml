@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "avakit-core"
+version = "0.1.0"
+description = "avakit core: Engine Protocol v1, Rust sidecar engines and the local FastAPI host API"
+requires-python = ">=3.12"
+license = { text = "GPL-3.0-or-later" }
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "websockets",
+    "pydantic",
+    "pydantic-settings",
+    "python-multipart",
+    "aiofiles",
+    "httpx",
+    "pypdfium2==5.16.0",
+    "Pillow",
+]
+
+[project.urls]
+Repository = "https://github.com/mojtabajafarzadeh/avakit-core"
+
+[tool.setuptools.packages.find]
+include = ["avakit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"

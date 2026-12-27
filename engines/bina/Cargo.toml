@@ -1,0 +1,19 @@
+[package]
+name = "engine-bina"
+description = "OCR engine: Bina 0.4 Microscopy (Reza2kn/Bina-0.4-Microscopy-Rust, CC BY-NC 4.0) via Engine Protocol v1"
+version.workspace = true
+edition.workspace = true
+license = "CC-BY-NC-4.0"
+publish.workspace = true
+
+[[bin]]
+name = "engine-bina"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+engine-protocol = { path = "../../crates/engine-protocol" }
+engine-sdk = { path = "../../crates/engine-sdk" }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "tiff"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-rustls", "copy-dylibs", "api-23"] }
+serde_json = "1"

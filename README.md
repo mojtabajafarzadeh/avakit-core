@@ -1,0 +1,90 @@
+# avakit-core
+
+Core of **avakit**, a local, offline engine host for Persian/English speech and text processing:
+
+- **Engine Protocol v1** (`crates/engine-protocol`) — framed stdin/stdout protocol for sidecar engines;
+- **engine-sdk** (`crates/engine-sdk`) — runtime that turns an `Engine` implementation into a sidecar process;
+- **text helpers** (`crates/fa-text`) — Persian normalization, digits and Jalali dates;
+- **engines** (`engines/{echo,tinyasr,pokka,dpdfnet,bina}`) — reference and real engines, each shipped as a
+  separate executable with an `engine.json` manifest;
+- **conformance tool** (`tools/engine-conformance`) and DPDFNet prep tool (`tools/prepare-dpdfnet`);
+- **Python host API** (`python/avakit`) — FastAPI + WebSocket + SQLite service that discovers engines, runs jobs,
+  stores artifacts, manages model downloads and exposes `/api/*` and `/ws*`.
+
+The web UI lives in the [avakit](https://github.com/mojtabajafarzadeh/avakit) repository, which consumes this
+repository as a git submodule at `core/`. Any other interface (a Windows desktop app, a CLI, a mobile client, …)
+can use this project in either of two ways:
+
+1. **Talk HTTP/WebSocket to the host API** — run the FastAPI app (`avakit.main:create_app`) and call `/api/*`
+   and `/ws` / `/ws/mic`; `/api/health`, `/api/engines`, `/api/jobs`, `/api/artifacts`, `/api/models`, …
+   (see [`docs/integration.md`](docs/integration.md) and [`docs/protocol.md`](docs/protocol.md)).
+2. **Run engines directly** — spawn an engine executable and speak Engine Protocol v1 over stdin/stdout, or link
+   the `engine-protocol` / `engine-sdk` / `fa-text` crates.
+
+## Layout
+
+```
+Cargo.toml / Cargo.lock       Rust workspace (crates/, engines/, tools/engine-conformance)
+crates/                       engine-protocol, engine-sdk, fa-text
+engines/                      echo, tinyasr, pokka, dpdfnet, bina (manifest + source)
+python/                       avakit core Python package ("avakit-core") + tests
+  avakit/                     domain / application / infrastructure / presentation
+  tests/                      host, engine and protocol tests
+docs/                         protocol.md, add-engine.md, architecture.md, integration.md, decisions/
+install-engines.sh            build engine binaries and install them into <data_dir>/engines
+```
+
+## Install and run the host API
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r python/requirements.txt
+pip install -e python
+
+# build + install engines (offline build needs the native archives, see docs/architecture.md §14)
+./install-engines.sh echo
+
+uvicorn avakit.main:create_app --factory --host 127.0.0.1 --port 8765
+```
+
+`create_app(settings=None, token=None, token_provided=False, extra_routers=(), static_dir=None)` is the
+integration entry point:
+
+- `settings` — `avakit.config.Settings` (`data_dir` defaults to `~/.local/share/avakit`, overridable with
+  `AVAKIT_DATA_DIR`); the same data directory layout is shared with the avakit app;
+- `token` / `token_provided` — session token; every `/api/*` request except `/api/health` requires
+  `X-Avakit-Token` (or `?token=` for media/WebSocket URLs);
+- `extra_routers` — additional FastAPI routers mounted before the SPA fallback (the avakit app adds the
+  `/api/notices` license router this way);
+- `static_dir` — optional directory with a built SPA (`index.html` + `assets/`); when given, unknown
+  non-API paths fall back to `index.html`.
+
+Per-interface data directories: pass `Settings(data_dir=...)` or set `AVAKIT_DATA_DIR` so each interface can keep
+its own engines, models, artifacts and database.
+
+## Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `AVAKIT_HOST`, `AVAKIT_PORT` | host/port used by `Settings.from_env()` and the run scripts |
+| `AVAKIT_DATA_DIR` | base data directory (`<dir>/avakit` holds `engines/`, `models/`, `artifacts/`, `logs/`, `avakit.db`) |
+| `AVAKIT_HF_ENDPOINT` | Hugging Face endpoint base URL (default `https://huggingface.co`) |
+| `AVAKIT_ALLOW_NO_AVX2` | let engines start on x86_64 CPUs without AVX2 |
+| `BINA_SEQUENTIAL` | run bina's two detector branches sequentially |
+| `SHERPA_ONNX_ARCHIVE_DIR`, `ORT_LIB_PATH` | offline native archives for building engines |
+
+## Tests
+
+```bash
+cargo fmt --check
+cargo clippy --workspace -- -D warnings
+cargo test --workspace
+cd python && python3 -m pytest
+```
+
+The Python test suite builds `engine-echo` from source (`cargo build -p engine-echo`) and uses `ffmpeg`.
+
+## License
+
+GPL-3.0-or-later. Component notices are in [`LICENSE_NOTICES.md`](LICENSE_NOTICES.md); models are not stored in
+git and are downloaded by explicit user action from the URLs declared in each `engine.json`.

@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+websockets
+pydantic
+pydantic-settings
+python-multipart
+aiofiles
+httpx
+pypdfium2==5.16.0
+Pillow
+pytest
+pytest-asyncio
