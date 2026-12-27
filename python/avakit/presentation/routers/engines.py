@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 
+from ..schemas import EngineDefaultsUpdate
 from ..state import AppState
 
 router = APIRouter(prefix="/api", tags=["engines"])
@@ -52,6 +53,25 @@ async def get_engine(engine_id: str, request: Request):
         "running": running,
         "loaded_model": ep.model_id if running else None,
     }
+
+
+@router.get("/engines/{engine_id}/defaults")
+async def get_engine_defaults(engine_id: str, request: Request):
+    """Saved default parameter values of one engine (manifest defaults are not included)."""
+    state: AppState = request.app.state.avakit
+    d = state.engines.get(engine_id)
+    return {"engine_id": d.id, "values": state.engine_defaults.public_values(d)}
+
+
+@router.put("/engines/{engine_id}/defaults")
+async def put_engine_defaults(
+    engine_id: str, req: EngineDefaultsUpdate, request: Request
+):
+    """Replace the saved default parameter values of one engine (validated against manifest)."""
+    state: AppState = request.app.state.avakit
+    d = state.engines.get(engine_id)
+    values = state.engine_defaults.set(d, req.values)
+    return {"engine_id": d.id, "values": values}
 
 
 @router.post("/engines/scan")

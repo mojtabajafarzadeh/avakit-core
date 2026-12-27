@@ -4,18 +4,19 @@
 
 ## ۱. نمای کلی (Context)
 
-`avakit` یک وب‌اپ محلی آفلاین است (سرور روی لینوکس/WSL اجرا می‌شود و UI در مرورگر باز می‌شود) که چهار بخش پردازش محلی دارد:
+`avakit` یک وب‌اپ محلی آفلاین است (سرور روی لینوکس/WSL اجرا می‌شود و UI در مرورگر باز می‌شود) که پنج بخش پردازش محلی دارد:
 - **STT** (تبدیل گفتار به متن + زمان‌بندی)
 - **TTS** (تبدیل متن به گفتار)
 - **Denoise** (حذف نویز از صوت)
 - **OCR** (خواندن متن از تصویر/PDF)
+- **Summarize** (خلاصه‌سازی متن با API سازگار با OpenAI یا llama.cpp داخلی)
 
 هر بخش یک **هسته (engine)** است که به صورت **پروسه جدا (sidecar)** اجرا می‌شود. Host (Python + FastAPI + WebSocket + SQLite) هیچ کتابخانه inference را link یا import نمی‌کند. UI (React در مرورگر) هیچ منطق مخصوص هسته‌ای ندارد و فقط از manifest هر هسته برای ساخت فرم‌ها استفاده می‌کند.
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
 │  React UI (avakit app: apps/web/src) ── HTTP REST + WebSocket ──┐│
-│  /stt /denoise /tts /ocr /pipelines /library /models /settings /notices ││
+│  /stt /denoise /tts /ocr /summarize /pipelines /library /models /settings /notices ││
 └──────────────────────────────┬─────────────────────────────────────┘│
                                │
 ┌──────────────────────────────▼─────────────────────────────────────┐
@@ -30,6 +31,7 @@
    ┌───────────────────────────┼───────────────────────────┬────────┐
    ▼                           ▼                           ▼        ▼
 engine-tinyasr  (stt)   engine-pokka (tts)   engine-dpdfnet (denoise)  engine-bina (ocr)
+engine-llm-api / engine-llama (summarize)
    (process per engine, manifest engine.json, models on disk)
 ```
 
@@ -39,7 +41,7 @@ engine-tinyasr  (stt)   engine-pokka (tts)   engine-dpdfnet (denoise)  engine-bi
 2. ارتباط host و هسته فقط با Engine Protocol v1 روی stdin/stdout. لاگ فقط روی stderr.
 3. افزودن هسته جدید نباید نیاز به تغییر کد host یا UI داشته باشد (فقط پوشه + `engine.json`).
 4. بخش‌ها همدیگر را import نمی‌کنند؛ تبادل فقط با Artifact است.
-5. بعد از نصب مدل‌ها برنامه بدون اینترنت کار می‌کند. تنها ترافیک مجاز: دانلود مدل با کلیک کاربر.
+5. بعد از نصب مدل‌ها برنامه بدون اینترنت کار می‌کند. تنها ترافیک مجاز: دانلود مدل با کلیک کاربر و درخواست هسته `llm-api` به سرور OpenAI-compatible تنظیم‌شدهٔ کاربر (فقط هنگام اجرای job؛ هسته `llama` کاملاً محلی است).
 6. هیچ مدلی داخل git نمی‌رود.
 
 ## ۳. لایه‌ها در host (`python/avakit`)
@@ -192,7 +194,7 @@ CREATE TABLE artifacts(
 - پیاده‌سازی: `python/avakit/infrastructure/db.py` (sqlite3، migration با `PRAGMA user_version=1`) و `python/avakit/infrastructure/artifact_store.py`.
 - جدول `artifacts` علاوه بر ستون‌های PLAN، ستون‌های افزودنی `job_id TEXT`، `size_bytes INTEGER`، `mime TEXT`، `valid INTEGER NOT NULL DEFAULT 1` دارد (همان معنای PLAN حفظ شده).
 - `id` با `uuid4().hex` ساخته می‌شود و هر id ورودی با `^[a-f0-9]{32}$` اعتبارسنجی می‌شود؛ `path`のみ با ترکیب `artifacts_dir / f"{id}.{ext}"` ساخته می‌شود (هیچ‌گاه از رشته کنترل‌نشده).
-- هر job موفق یک Artifact می‌سازد: `denoise`/`tts` → `audio` (WAV 16-bit PCM از `audio_out`، با `wave`)، `ocr`/`stt` → `text`، و برای هر kind دیگرِ موتور با خروجی متنی → `text`. `meta_json` شامل `engine_id`، `engine_kind`، `model_id`، `params`، `mime` و فیلدهای `meta` موتور (`sample_rate`، `samples`، `duration_ms`، `language`، `page_count`، `lines`، `segments`) است. `job.artifact_id` / `job.artifact_ids` در پاسخ job برمی‌گردد.
+- هر job موفق یک Artifact می‌سازد: `denoise`/`tts` → `audio` (WAV 16-bit PCM از `audio_out`، با `wave`)، `ocr`/`stt`/`summarize` → `text`، و برای هر kind دیگرِ موتور با خروجی متنی → `text`. `meta_json` شامل `engine_id`، `engine_kind`، `model_id`، `params` (مقادیر `secret: true` ماسک‌شده با `***`)، `mime` و فیلدهای `meta` موتور (`sample_rate`، `samples`، `duration_ms`، `language`، `page_count`، `lines`، `segments`) است. `job.artifact_id` / `job.artifact_ids` در پاسخ job برمی‌گردد.
 - ورودی job می‌تواند به جای فایل، `{"artifact_id": "<id>"}` باشد؛ در این صورت `parent_id` خروجی به همان Artifact وصل می‌شود.
 - API کتابخانه:
   - `GET /api/artifacts?kind=&limit=&offset=` → `{artifacts: [...], total}` (بدون متن کامل؛ `text_preview` حداکثر ۲۰۰۰ کاراکتر)
@@ -229,12 +231,12 @@ CREATE TABLE artifacts(
 ```
 - `protocol` باید `1` باشد.
 - `id` یکتا و فقط `[a-z0-9-]`.
-- `kind` یکی از `stt`, `tts`, `denoise`, `ocr` (شرح داده‌ای؛ UI بر اساس آن صفحه را می‌سازد).
+- `kind` یکی از `stt`, `tts`, `denoise`, `ocr`, `summarize` (شرح داده‌ای؛ UI بر اساس آن صفحه را می‌سازد).
 - `exec` نام فایل اجرایی داخل همان پوشه هسته است (مسیر نسبی به پوشه هسته؛ در لینوکس binary یا اسکریپت با اجازه اجرا).
 - `accepts`: فهرست نوع ورودی قابل قبول؛ `type` یکی از `audio`, `text`, `image`, `pdf` (همان `kind`های Artifact). `rate`/`channels` اختیاری برای `audio`. ورودی با `"optional": true` (مثل `{"type":"audio","rate":24000,"channels":1,"optional":true}` برای voice cloning در pokka) هسته را به مقصد «ارسال به…» تبدیل نمی‌کند، اما job می‌تواند یک فایل صوتی مرجع همراه ورودی اصلی بفرستد (با نرخ اعلام‌شده decode و به ۵ ثانیه محدود می‌شود؛ برای میکروفون زنده قابل استفاده نیست).
 - `produces`: فهرست نوع خروجی (`text`, `audio`, `text+boxes`, ...) — برای UI و Router.
 - `models`: هر مدل با `id`، `default`، `files` (هر فایل `name`, `url`, `sha256`, `size`)، `license`, `commercial_use`. فایل‌ها می‌توانند `.gz` باشند که ModelManager باز می‌کند.
-- `params`: schema تنظیمات که UI فرم آن را می‌سازد: `type`: `integer|number|string|boolean|enum`، `default`، `min`/`max` برای عددی، `options` برای enum؛ فیلدهای اختیاری `label`، `description`، `advanced: true` (نمایش در بخش بازشونده «تنظیمات بیشتر») و `choices_from` (پیشنهاد مقدار از نام فایل‌های مدل انتخاب‌شده؛ مثلاً فهرست صداهای `voices/presets/*.safetensors`).
+- `params`: schema تنظیمات که UI فرم آن را می‌سازد: `type`: `integer|number|string|boolean|enum`، `default`، `min`/`max` برای عددی، `options` برای enum؛ فیلدهای اختیاری `label`، `description`، `advanced: true` (نمایش در بخش بازشونده «تنظیمات بیشتر»)، `multiline: true` (textarea تمام‌عرض برای رشته)، `secret: true` (ورودی رمز عبور؛ ماسک `***` در پاسخ job/WebSocket و `meta.params`) و `choices_from` (پیشنهاد مقدار از نام فایل‌های مدل انتخاب‌شده؛ مثلاً فهرست صداهای `voices/presets/*.safetensors`).
 - UI هیچ فرضی دربارهٔ نام فیلدهای `params` ندارد؛ فقط schema را رندر می‌کند.
 
 ## ۱۰. هسته‌های اولیه و وضعیت بررسی سورس
@@ -245,6 +247,8 @@ CREATE TABLE artifacts(
 | `pokka` | TTS | path dependency به `bgub/pokka/rust/pokka-core` commit `13eb32da...` (`pokka-core` 1.0.5) | تأیید شده |
 | `dpdfnet` | Denoise | `sherpa-onnx` crate 2.0.4 (`OfflineSpeechDenoiser`/`OnlineSpeechDenoiser` + DPDFNet config) | تأیید شده (تست واقعی در کارت ۲) |
 | `bina` | OCR | ریپوی `Reza2kn/Bina-0.4-Microscopy-Rust` (sha `126d4cc09035b60b204cdb08fa1e68588fa36b8e`) روی `ort =2.0.0-rc.15` | تأیید شده |
+| `llm-api` | Summarize | هر API سازگار با OpenAI (`POST {base_url}/chat/completions`) با `ureq` (rustls)؛ بدون مدل manifest | پیاده‌سازی‌شده |
+| `llama` | Summarize | llama.cpp داخلی با crate `llama-cpp-2 = 0.1.161` و مدل GGUF (Qwen2.5-1.5B-Instruct) | پیاده‌سازی‌شده |
 
 ### ۱۰.۱ STT: tinyasr (نسخه vendored)
 - کد از VoxaLocal `vendor/tinyasr` (commit `8d642644def2aa88ed47908db3bb71163f25b207`) که بر پایه `dkaraush/tinyasr` commit `42d8e11e13653f73c99978521de1c5dd145d0332` است.
@@ -306,6 +310,12 @@ CREATE TABLE artifacts(
   - نکته: `det_main.onnx` و `det_print.onnx` در این ریپو با نسخه پایتونی `Bina-0.4-Microscopy` تفاوت hash دارند (۲٬۸۵۰٬۰۰۵/۲٬۸۴۹٬۹۸۵ در برابر ۲٬۸۵۸٬۸۶۱)؛ مدل‌های درست برای پیاده‌سازی Rust همان‌های این ریپو هستند. `reader.onnx`, `reader.int8.onnx`, `vocab.json` یکسان‌اند.
   - فایل نمونه `bin/bina-microscopy-linux-x86_64` (۳۱٬۹۰۸٬۰۱۶ بایت sha256 `96816a25...`) باینری آماده لینوکس از همین ریپو است و برای بررسی مرجع مفید است؛ در avakit هسته با engine-sdk ساخته می‌شود.
 
+### ۱۰.۵ Summarize: llm-api و llama
+- هر دو هسته `kind: "summarize"`، ورودی `text` و خروجی `text` دارند و از crate مشترک `crates/summarize-common` استفاده می‌کنند: متن بلندتر از `chunk_chars` به تکه‌ها شکسته می‌شود، هر تکه جدا خلاصه می‌شود و خلاصه‌ها در یک درخواست نهایی ادغام می‌شوند (`chunk_text`/`summarize_text`).
+- `engines/llm-api`: `base_url` (پیش‌فرض `http://127.0.0.1:11434/v1`)، `model_name` (اجباری در اجرا)، `api_key` (`secret: true`)، `system_prompt` (`multiline: true`)، `temperature`/`max_tokens` و پیشرفته‌های `top_p`، `chunk_chars`، `timeout_seconds`. درخواست HTTP در thread جداگانه است و cancel هر ۱۰۰ms بررسی می‌شود.
+- `engines/llama`: مدل manifest `qwen2.5-1.5b-instruct-q4-k-m` (فایل GGUF از HF با sha256/حجم ثبت‌شده؛ دانلود فقط با کلیک کاربر)؛ `system_prompt`، `temperature`، `max_tokens` و پیشرفته‌های `top_p`، `top_k`، `repeat_penalty`، `seed`، `chunk_chars`، `context_size`، `threads`، `gpu_layers`. مدل و backend بین jobها تا وقتی فایل/context/threads/gpu_layers عوض نشود دوباره load نمی‌شوند؛ متن زنده حین تولید با `partial` (provisional) فرستاده می‌شود؛ cancel در هر توکن بررسی می‌شود. اگر ورودی از پنجرهٔ زمینه بزرگ‌تر شود خطای `invalid_input` با پیام کوتاه‌کردن متن یا تغییر `chunk_chars`/`context_size` می‌دهد.
+- هیچ‌کدام از این هسته‌ها در کد host/UI نام‌برده نمی‌شوند؛ هر دو از manifest و defaultهای ذخیره‌شدهٔ هر هسته (بخش ۱۱) پارامترهایشان را می‌گیرند.
+
 ## ۱۱. مدیریت مدل‌ها (`ModelManager`)
 
 - مسیر مدل‌ها: `~/.local/share/avakit/models/<engine-id>/<model-id>/` (یا در manifest `model_dir`).
@@ -333,7 +343,8 @@ CREATE TABLE artifacts(
   - `POST /api/models/{engine_id}/{model_id}/import-zip` با `{"source_path": "/path/to/pack.zip"}` → نصب «model pack» از فایل zip.
   - `POST /api/models/{engine_id}/{model_id}/import-zip-upload` (multipart: `file`) → همان ولی با آپلود از مرورگر؛ سقف `max_upload_bytes`.
   - ساختار model pack: فایل‌های manifest این مدل، یا در ریشه zip یا زیر دقیقاً یک پوشه (مثلاً `microscopy/reader.onnx`). هر فایل قبل از قرار گرفتن در جای نهایی با size/sha256 (و قواعد `.gz`) بررسی می‌شود؛ فایل‌های اضافی نادیده گرفته می‌شوند؛ memberهای `..`/absolute نادیده گرفته می‌شوند؛ member رمزگذاری‌شده رد می‌شود؛ سقف‌ها: 4096 فایل، 16 GiB مجموع بازشده، 8 GiB هر فایل. اگر فایلی کم باشد قبل از استخراج با `invalid_model` رد می‌شود. صفحه `/models` بخش «نصب model pack (فایل zip)» را برای هر مدل دارد.
-- محل مدل در job: اگر درخواست `model_dir` نداشته باشد و manifest برای `model_id` فایل تعریف کرده باشد، host از `ModelManager` استفاده می‌کند: اگر مدل کامل و تأییدشده باشد `models/<engine>/<model>/` داده می‌شود، در غیر این صورت job با `model_not_found` و پیام راهنما شکست می‌خورد (بدون دانلود خودکار). `params` درخواست با defaultهای manifest ادغام می‌شود (`effective_params`).
+- محل مدل در job: اگر درخواست `model_dir` نداشته باشد و manifest برای `model_id` فایل تعریف کرده باشد، host از `ModelManager` استفاده می‌کند: اگر مدل کامل و تأییدشده باشد `models/<engine>/<model>/` داده می‌شود، در غیر این صورت job با `model_not_found` و پیام راهنما شکست می‌خورد (بدون دانلود خودکار). `params` درخواست با defaultهای manifest و defaultهای ذخیره‌شدهٔ هسته ادغام می‌شود (`effective_params`: manifest ← ذخیره‌شده ← params درخواست؛ پس مراحل pipelineی که params ندارند هم از defaultهای ذخیره‌شده استفاده می‌کنند).
+- defaultهای هر هسته: جدول `engine_defaults(engine_id PRIMARY KEY, params_json, updated_at)` در migration 5؛ `GET /api/engines/{engine_id}/defaults` → `{"engine_id", "values"}` (فقط مقادیر ذخیره‌شده، نه defaultهای manifest) و `PUT` با `{"values": {...}}` مقادیر را پس از اعتبارسنجی با schema همان manifest (کلید ناشناخته یا مقدار نامعتبر → 400 `invalid_request`) به‌طور کامل جایگزین می‌کند. مقادیر `secret: true` در پاسخ jobها (REST/WebSocket) و `meta.params` با `***` ماسک می‌شوند ولی هسته مقدار واقعی را می‌گیرد.
 - صفحه `/models` (`apps/web/src/pages/ModelsPage.tsx`): کارت «افزودن مدل» (لینک هاگینگ‌فیس یا فایل ZIP)، وضعیت هر مدل، نوار پیشرفت، دکمه دانلود/ادامه، جزئیات فایل‌ها (ورود دستی/نصب zip مطابق manifest داخل `<details>`)، نمایش لایسنس و هشدار غیرتجاری، مسیر ذخیره.
 
 ### امکان‌سازی (افزودن مدل ساده: هاگینگ‌فیس و ZIP)
@@ -352,10 +363,10 @@ CREATE TABLE artifacts(
 ## ۱۲. UI
 
 - اپ React در مرورگر (`http://localhost:<port>`) با HTTP REST و WebSocket به FastAPI وصل می‌شود.
-- صفحه‌ها: `/stt`, `/denoise`, `/tts`, `/ocr`, `/pipelines`, `/library`, `/models`, `/settings`, `/notices`.
+- صفحه‌ها: `/stt`, `/denoise`, `/tts`, `/ocr`, `/summarize`, `/pipelines`, `/library`, `/models`, `/settings`, `/notices`.
 - `/notices`: فهرست اجزای `LICENSE_NOTICES.md` و فایل‌های لایسنس PDFium/pypdfium2 (از `GET /api/notices` و `GET /api/notices/file?path=...`).
 - هر صفحه بخش: انتخاب هسته و مدل ← ورودی (میکروفون مرورگر با `getUserMedia` یا فایل یا «دریافت از Library») ← اجرا/لغو و progress ← خروجی ← «ارسال به…».
-- فرم تنظیمات هر هسته از `params` در manifest ساخته می‌شود.
+- فرم تنظیمات هر هسته از `params` در manifest ساخته می‌شود و دکمهٔ «ذخیره به‌عنوان پیش‌فرض» مقادیر فرم را با `PUT /api/engines/{id}/defaults` ذخیره می‌کند؛ بارگذاری صفحه defaultهای ذخیره‌شده را روی defaultهای manifest سوار می‌کند.
 - همه متن‌ها RTL-aware با `dir="auto"` و فونت Vazirmatn داخل برنامه.
 - صفحه OCR: تصویر با کادر خطوط، متن قابل ویرایش RTL، کلیک روی کادر خط را highlight کند، هشدار ثابت جدول‌ها و نمادهای `+ < >`.
 - صفحه Denoise: پخش A/B، دو waveform، خروجی WAV.
@@ -366,7 +377,7 @@ CREATE TABLE artifacts(
 - `engines/<id>/engine.json` — manifest هسته‌ها
 - `models/<engine-id>/<model-id>/` — فایل‌های مدل
 - `artifacts/` — فایل‌های Artifact
-- `avakit.db` — SQLite (artifacts، pipelines، settings، history)
+- `avakit.db` — SQLite (artifacts، pipelines، settings، history، installed_models، engine_defaults)
 - `logs/` — لاگ برنامه و stderr هسته‌ها
 - `uploads/` — فایل‌های آپلودشده از مرورگر
 - `tmp/` — فایل‌های موقت (PDF رندرشده، آپلود در حال انجام) که پس از پایان job پاک می‌شوند
@@ -378,6 +389,7 @@ CREATE TABLE artifacts(
 | `sherpa-onnx-sys 2.0.4` | **بله** (feature پیش‌فرض `static`) | `https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-x64-static-lib.tar.bz2` (۲۵٬۴۱۷٬۷۶۱ بایت؛ sha256 `26b2dcc7d07885bf3d0662c656bd6f8bdd24f83dad024fead68b1571aba052ed`) | `SHERPA_ONNX_ARCHIVE_DIR=/پوشه` (فایل tar.bz2 با همین نام) یا `SHERPA_ONNX_LIB_DIR=/پوشه/lib` (پس از استخراج)؛ یا قرار داشتن فایل tar در `target/sherpa-onnx-prebuilt/` |
 | `ort-sys 2.0.0-rc.15` | **بله** (feature `download-binaries`) | `https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/x86_64-unknown-linux-gnu.tar.lzma2` (۱۰٬۷۴۴٬۴۱۷ بایت؛ sha256 `02aac0d3b4927026292088986d7a377c657c88761b1c068be217a67b35447678`) | `ORT_LIB_PATH=/پوشه` (یا `ORT_LIB_LOCATION`) حاوی `libonnxruntime.a`؛ یا کش از قبل پر در `~/.cache/ort.pyke.io/dfbin/x86_64-unknown-linux-gnu/<sha256>/` (با `ORT_CACHE_DIR` قابل تغییر) |
 | `opusic-sys 0.7.7` (اگر استفاده شود) | خیر — سورس `opus/` (۳۰MB) با `cmake` بیلد می‌شود | — | — |
+| `llama-cpp-sys-2 0.1.161` | خیر — سورس llama.cpp همراه crate است و با `cmake` کامپایل می‌شود | — | نیازمند `cmake`، کامپایلر C++ و `clang`/`libclang-dev`؛ اولین build چند دقیقه طول می‌کشد |
 | `pdfium-render 0.9.8` | خیر (feature `bindings`/`static` غیرفعال)؛ در نسخه ۱ جای آن `pypdfium2` پایتونی است | — | — |
 | `tinyasr` (vendor VoxaLocal `8d642644`) | خیر (`build.rs` ندارد) | — | — |
 | `pokka-core 1.0.5` (git `bgub/pokka` `13eb32da`) | خیر (`build.rs` ندارد؛ CUDA فقط در runtime با `dlopen("libcuda.so.1")` بارگذاری می‌شود) | — | — |

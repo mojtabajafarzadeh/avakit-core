@@ -22,10 +22,11 @@ app = create_app(settings=Settings(port=8765), token="...", token_provided=True)
   `engines/`، `models/`، `artifacts/`، `logs/` و `avakit.db` است. هر رابط می‌تواند پوشهٔ دادهٔ خودش را بدهد.
 - **توکن:** همهٔ `/api/*`ها به‌جز `/api/health` توکن `X-Avakit-Token` (یا `?token=` برای URLهای مدیا و
   WebSocket) می‌خواهند. `create_app` در حالت `token_provided=False` توکن را از `AVAKIT_TOKEN` یا تصادفی می‌سازد.
-- **مسیرهای اصلی:** `/api/health`، `/api/engines`، `/api/engines/{id}`، `/api/jobs`، `/api/jobs/{id}`،
+- **مسیرهای اصلی:** `/api/health`، `/api/engines`، `/api/engines/{id}`، `/api/engines/{id}/defaults` (GET/PUT
+  مقادیر پیش‌فرض params هر هسته)، `/api/jobs`، `/api/jobs/{id}`،
   `/api/jobs/{id}/cancel`، `/api/artifacts`، `/api/models`، `/api/models/{engine}/{id}/download`،
   `/api/models/hf/preview`، `/api/models/hf/install`، `/api/models/install-zip`، `/api/uploads`،
-  `/api/settings`، `/api/pipelines`، `/api/pipelines/{id}/run`، `/api/pipelines/runs/{run_id}`.
+  `/api/settings`، `/api/pipelines`، `/api/pipelines/{id}/run`، `/api/pipeline-runs/{run_id}`.
 - **WebSocketها:** `/ws` (رویدادهای `job://*`، `pipeline://*`، `engine://status`) و `/ws/mic` (ورودی
   زندهٔ میکروفون؛ PCM خام f32le مونو و دستورهای `start`/`end`/`cancel`).
 - **فرمت نتیجه:** پاسخ خطاها همیشه `{"code": "...", "message": "..."}` است.
@@ -47,12 +48,17 @@ app = create_app(settings=Settings(port=8765), token="...", token_provided=True)
   - `engine-protocol` — encode/decode پیام‌ها، manifest (`engine.json`) و کدهای خطا؛
   - `engine-sdk` — پیاده‌سازی `Engine` را به یک پروسهٔ sidecar کامل (reader/writer/inference thread، cancel،
     خطاها، CPU check) تبدیل می‌کند؛
-  - `fa-text` — نرمال‌سازی متن فارسی، ارقام و تاریخ جلالی.
+  - `fa-text` — نرمال‌سازی متن فارسی، ارقام و تاریخ جلالی؛
+  - `summarize-common` — تکه‌کردن متن و اجرای map-reduce برای هسته‌های `summarize`.
+
+بخش خلاصه‌سازی (`kind: "summarize"`) دو هسته دارد: `llm-api` (هر API سازگار با OpenAI از جمله سرور محلی؛
+فقط هنگام اجرای job با URL تنظیم‌شدهٔ کاربر شبکه را صدا می‌زند) و `llama` (llama.cpp داخلی با مدل GGUF که با
+کلیک کاربر از صفحه `/models` دانلود می‌شود).
 
 ساخت هسته‌ها (بدون اینترنت با آرشیوهای native؛ جزئیات در `docs/architecture.md` §۱۴):
 
 ```bash
-SHERPA_ONNX_ARCHIVE_DIR=... ORT_LIB_PATH=... ./install-engines.sh tinyasr pokka dpdfnet bina
+SHERPA_ONNX_ARCHIVE_DIR=... ORT_LIB_PATH=... ./install-engines.sh tinyasr pokka dpdfnet bina llm-api llama
 # یا فقط build:
 cargo build --release -p engine-echo
 ```
@@ -64,6 +70,7 @@ cargo build --release -p engine-echo
 ## ۳. مدل‌ها و لایسنس
 
 - مدل‌ها در git نیستند؛ URL، حجم و SHA-256 هر فایل در `engine.json` همان هسته است و فقط با کلیک کاربر
-  دانلود می‌شوند. پس از نصب، برنامه بدون اینترنت کار می‌کند.
+  دانلود می‌شوند. پس از نصب، برنامه بدون اینترنت کار می‌کند (به‌جز هسته `llm-api` که در صورت استفاده، درخواست
+  HTTP به سرور OpenAI-compatible تنظیم‌شدهٔ کاربر می‌فرستد).
 - لایسنس کد GPL-3.0-or-later است؛ noticeهای اجزای core در `LICENSE_NOTICES.md` این ریپو آمده‌اند.
   هستهٔ OCR باینا با لایسنس CC BY-NC 4.0 (غیرتجاری) جدا از توزیع GPL ارائه می‌شود.

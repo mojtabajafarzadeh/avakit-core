@@ -22,7 +22,7 @@ from typing import Any
 
 from ..config import Settings
 from ..domain.artifact import Artifact, ArtifactKind
-from ..domain.engine import EngineDescriptor
+from ..domain.engine import EngineDescriptor, redact_secret_params
 from ..domain.errors import (
     DomainError,
     ErrorCode,
@@ -38,6 +38,7 @@ from ..infrastructure.audio_io import (
     wav_pcm16_chunks,
 )
 from ..infrastructure.db import Database
+from ..infrastructure.engine_defaults import EngineDefaultsStore
 from ..infrastructure.model_manager import ModelManager
 from ..infrastructure.pipeline_store import PipelineStore
 from ..infrastructure.registry import EngineRegistry
@@ -130,6 +131,7 @@ class AppState:
         self.db = Database(settings.data_dir / "avakit.db")
         self.settings_store = SettingsStore(self.db)
         self.settings_store.load_all()
+        self.engine_defaults = EngineDefaultsStore(self.db)
         self.limiter = ConcurrencyLimiter(
             int(self.settings_store.get("max_concurrent_jobs") or settings.max_concurrent_jobs)
         )
@@ -353,7 +355,7 @@ def _artifact_meta(
         "engine_id": job.engine_id,
         "engine_kind": descriptor.manifest.kind,
         "model_id": job.model_id,
-        "params": job.params,
+        "params": redact_secret_params(descriptor, job.params),
     }
     if artifact_kind == ArtifactKind.AUDIO:
         meta["sample_rate"] = job.audio_rate or rmeta.get("sample_rate")
@@ -419,7 +421,7 @@ def _save_artifacts(
             mime="audio/wav",
         )
         created.append(art)
-    elif engine_kind == "ocr" or (engine_kind == "stt"):
+    elif engine_kind in ("ocr", "stt", "summarize"):
         text = result.get("text")
         if isinstance(text, str):
             meta = _artifact_meta(job, descriptor, result, ArtifactKind.TEXT)
@@ -502,14 +504,36 @@ async def prepare_single_inputs(
     return prepared
 
 
-def effective_params(descriptor: EngineDescriptor, params: dict[str, Any]) -> dict[str, Any]:
-    """Manifest defaults overlaid with the request params (unknown keys are passed through)."""
+def effective_params(
+    descriptor: EngineDescriptor,
+    params: dict[str, Any],
+    saved: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Manifest defaults overlaid by saved engine defaults and then the request params.
+
+    Unknown keys are passed through. Saved defaults (`engine_defaults`) make a configured
+    initial prompt / API key / model setting apply to jobs and pipeline steps that send no
+    params of their own.
+    """
     out: dict[str, Any] = {}
     for key, schema in descriptor.manifest.params.items():
         if isinstance(schema, dict) and "default" in schema:
             out[key] = schema["default"]
+    if saved:
+        out.update(saved)
     out.update(params or {})
     return out
+
+
+def public_job_dict(state: "AppState", job: Job) -> dict[str, Any]:
+    """Job dict for API/WebSocket consumers with secret params (`secret: true`) masked."""
+    d = job.to_dict()
+    try:
+        descriptor = state.engines.get(job.engine_id)
+    except DomainError:
+        return d
+    d["params"] = redact_secret_params(descriptor, job.params)
+    return d
 
 
 def resolve_model_dir(
@@ -549,11 +573,13 @@ async def run_job_task(
                 job.status = JobStatus.CANCELLED
                 return
             job.status = JobStatus.RUNNING
-            publish({"event": "job://started", "job": job.to_dict()})
+            publish({"event": "job://started", "job": public_job_dict(state, job)})
             descriptor = state.engines.get(job.engine_id)
             model_id = job.model_id or descriptor.manifest.default_model_id() or "default"
             job.model_id = model_id
-            job.params = effective_params(descriptor, job.params)
+            job.params = effective_params(
+                descriptor, job.params, state.engine_defaults.public_values(descriptor)
+            )
             resolved_model_dir = resolve_model_dir(state, descriptor, model_id, model_dir)
             accepted = required_accept_types(descriptor)
             inputs = [await _resolve_artifact_input(state, i) for i in inputs]
@@ -733,7 +759,7 @@ async def run_job_task(
             shutil.rmtree(job_tmp, ignore_errors=True)
         job.finished_at = time.time()
         state.job_cancel.pop(job.id, None)
-        publish({"event": "job://terminal", "job": job.to_dict()})
+        publish({"event": "job://terminal", "job": public_job_dict(state, job)})
 
 
 def start_job(
@@ -766,7 +792,7 @@ def start_job(
         id=job_id,
         engine_id=engine_id,
         model_id=model_id or descriptor.manifest.default_model_id(),
-        params=effective_params(descriptor, params),
+        params=effective_params(descriptor, params, state.engine_defaults.public_values(descriptor)),
         parent_id=parent_id,
         engine_kind=descriptor.manifest.kind,
     )

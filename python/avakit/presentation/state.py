@@ -9,6 +9,7 @@ from ..application.job_runner import (  # noqa: F401
     artifact_accepts_target,
     audio_target_rate,
     cancel_job,
+    public_job_dict,
     run_job_task,
     send_artifact_to_engine,
     start_job,

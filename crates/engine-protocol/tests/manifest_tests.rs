@@ -42,6 +42,22 @@ fn parses_param_label_and_advanced() {
     let m = EngineManifest::from_json_str(&s).unwrap();
     assert_eq!(m.params["threads"].label.as_deref(), Some("تعداد thread"));
     assert!(m.params["threads"].advanced);
+    assert!(!m.params["threads"].multiline);
+    assert!(!m.params["threads"].secret);
+}
+
+#[test]
+fn parses_summarize_kind_and_multiline_secret_params() {
+    let s = GOOD
+        .replace("\"kind\": \"stt\"", "\"kind\": \"summarize\"")
+        .replace(
+            "\"threads\": {\"type\": \"integer\", \"default\": 4, \"min\": 1, \"max\": 16}",
+            "\"system_prompt\": {\"type\": \"string\", \"multiline\": true}, \"api_key\": {\"type\": \"string\", \"secret\": true}",
+        );
+    let m = EngineManifest::from_json_str(&s).unwrap();
+    assert_eq!(m.kind, "summarize");
+    assert!(m.params["system_prompt"].multiline);
+    assert!(m.params["api_key"].secret);
 }
 
 #[test]

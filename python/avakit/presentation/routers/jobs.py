@@ -7,7 +7,7 @@ from fastapi.responses import Response
 from ...application.exports import EXPORT_FORMATS, export_result, wav_bytes_from_f32
 from ...domain.errors import DomainError, InvalidRequestError
 from ..schemas import JobInput, StartJobRequest
-from ..state import AppState, cancel_job, start_job
+from ..state import AppState, cancel_job, public_job_dict, start_job
 
 router = APIRouter(prefix="/api", tags=["jobs"])
 
@@ -75,7 +75,7 @@ async def create_job(req: StartJobRequest, request: Request):
     job = start_job(
         state, req.engine_id, req.model_id, req.model_dir, req.params, inputs, parent_id=req.parent_id
     )
-    return job.to_dict()
+    return public_job_dict(state, job)
 
 
 @router.get("/jobs/{job_id}")
@@ -84,7 +84,7 @@ async def get_job(job_id: str, request: Request):
     job = state.jobs.get(job_id)
     if job is None:
         raise DomainError("job_not_found", f"job `{job_id}` not found")
-    return job.to_dict()
+    return public_job_dict(state, job)
 
 
 @router.get("/jobs/{job_id}/export")
@@ -130,10 +130,10 @@ async def job_audio_wav(job_id: str, request: Request):
 async def cancel(job_id: str, request: Request):
     state: AppState = request.app.state.avakit
     job = cancel_job(state, job_id)
-    return job.to_dict()
+    return public_job_dict(state, job)
 
 
 @router.get("/jobs")
 async def list_jobs(request: Request):
     state: AppState = request.app.state.avakit
-    return {"jobs": [j.to_dict() for j in state.jobs.values()]}
+    return {"jobs": [public_job_dict(state, j) for j in state.jobs.values()]}

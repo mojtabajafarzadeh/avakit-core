@@ -4,11 +4,14 @@ members = [
     "crates/engine-protocol",
     "crates/engine-sdk",
     "crates/fa-text",
+    "crates/summarize-common",
     "engines/echo",
     "engines/tinyasr",
     "engines/pokka",
     "engines/dpdfnet",
     "engines/bina",
+    "engines/llm-api",
+    "engines/llama",
     "tools/engine-conformance",
 ]
 

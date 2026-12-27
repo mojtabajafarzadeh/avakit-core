@@ -91,8 +91,14 @@ class UpdateModelRequest(BaseModel):
     license: str | None = None
 
 
+class EngineDefaultsUpdate(BaseModel):
+    """Default parameter values saved for one engine (keys must exist in its manifest)."""
+
+    values: dict[str, Any] = Field(default_factory=dict)
+
+
 class PipelineStep(BaseModel):
-    kind: Literal["stt", "tts", "denoise", "ocr"]
+    kind: Literal["stt", "tts", "denoise", "ocr", "summarize"]
     engine_id: str | None = None
     model_id: str | None = None
     params: dict[str, Any] = Field(default_factory=dict)

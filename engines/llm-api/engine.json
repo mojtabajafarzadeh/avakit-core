@@ -1,0 +1,83 @@
+{
+  "protocol": 1,
+  "id": "llm-api",
+  "version": "0.1.0",
+  "kind": "summarize",
+  "exec": "engine-llm-api",
+  "accepts": [{"type": "text"}],
+  "produces": ["text"],
+  "streaming": false,
+  "languages": ["fa", "en"],
+  "models": [],
+  "params": {
+    "base_url": {
+      "type": "string",
+      "default": "http://127.0.0.1:11434/v1",
+      "label": "آدرس سرور سازگار با OpenAI",
+      "description": "آدرس پایهٔ API شامل /v1؛ برای Ollama: http://127.0.0.1:11434/v1، برای llama.cpp server: http://127.0.0.1:8080/v1، برای سرویس‌های ابری مثل https://api.openai.com/v1"
+    },
+    "model_name": {
+      "type": "string",
+      "default": "",
+      "label": "نام مدل",
+      "description": "نام مدل روی سرور محلی یا API؛ مثلاً qwen2.5:1.5b در Ollama یا gpt-4o-mini"
+    },
+    "api_key": {
+      "type": "string",
+      "default": "",
+      "label": "کلید API",
+      "description": "اختیاری؛ برای سرورهای محلی معمولاً لازم نیست. در دیتابیس ذخیره و در خروجی‌ها ماسک می‌شود.",
+      "secret": true
+    },
+    "system_prompt": {
+      "type": "string",
+      "default": "تو یک دستیار خلاصه‌سازی دقیق هستی. متن کاربر را به زبان خود متن به‌صورت خلاصه‌ای کوتاه، روان و وفادار به نکات کلیدی خلاصه کن. هیچ اطلاعاتی از خودت اضافه نکن.",
+      "label": "پرامپت اولیه (System prompt)",
+      "description": "دستور سیستمی که پیش از متن ورودی به مدل داده می‌شود.",
+      "multiline": true
+    },
+    "temperature": {
+      "type": "number",
+      "default": 0.3,
+      "min": 0,
+      "max": 2,
+      "label": "دما (temperature)",
+      "description": "مقدار کمتر = خروجی قطعی‌تر و محافظه‌کارانه‌تر."
+    },
+    "max_tokens": {
+      "type": "integer",
+      "default": 1024,
+      "min": 32,
+      "max": 8192,
+      "label": "حداکثر توکن خروجی",
+      "description": "بیشترین طول خلاصهٔ تولیدشده."
+    },
+    "top_p": {
+      "type": "number",
+      "default": 0.9,
+      "min": 0,
+      "max": 1,
+      "label": "top_p",
+      "description": "نمونه‌گیری هسته‌ای؛ معمولاً 0.9.",
+      "advanced": true
+    },
+    "chunk_chars": {
+      "type": "integer",
+      "default": 6000,
+      "min": 500,
+      "max": 64000,
+      "label": "اندازهٔ هر بخش (کاراکتر)",
+      "description": "متن‌های بلندتر از این مقدار تکه‌تکه خلاصه و سپس با هم ادغام می‌شوند.",
+      "advanced": true
+    },
+    "timeout_seconds": {
+      "type": "integer",
+      "default": 120,
+      "min": 5,
+      "max": 1800,
+      "label": "مهلت هر درخواست (ثانیه)",
+      "description": "بیشترین زمان انتظار برای پاسخ سرور در هر درخواست.",
+      "advanced": true
+    }
+  }
+}

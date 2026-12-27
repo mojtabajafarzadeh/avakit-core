@@ -16,6 +16,8 @@
 | DPDFNet (Ceva) | https://github.com/ceva-ip/DPDFNet | `main` = `9bd9844a227bb6aa57e55588d8d0e961fcff1c46` (2026-09-09) | Apache-2.0 |
 | pdfium-binaries | https://github.com/bblanchon/pdfium-binaries | `master` = `1534a5845fe94615e981afcc3eb3bc1663c89c80` (2026-12-23)؛ release `chromium/8230` | MIT (wrapper)؛ PDFium و کتابخانه‌های همراه در پوشه `licenses/` |
 | Bina-0.4-Microscopy-Rust (ریپوی هسته OCR) | https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust | `main` = `126d4cc09035b60b204cdb08fa1e68588fa36b8e` (2026-11-30) | CC BY-NC 4.0 |
+| llama.cpp | https://github.com/ggml-org/llama.cpp | سورس همراه crate `llama-cpp-sys-2` نسخه 0.1.161 (از `utilityai/llama-cpp-rs` commit `e7af607ebd5ec2932709ef918c17cca2f9b0fce4`) | MIT |
+| llama-cpp-rs (`llama-cpp-2`) | https://github.com/utilityai/llama-cpp-rs | commit `e7af607ebd5ec2932709ef918c17cca2f9b0fce4` (crate `=0.1.161`) | MIT OR Apache-2.0 |
 
 ## ۲. مدل‌ها و فایل‌های باینری
 
@@ -94,6 +96,16 @@ URL پایه: `https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust/resolve/1
 | `bin/bina-microscopy-linux-x86_64` | 31,908,016 | `96816a256eb330aa193e57afd8170e53d0b8b027d9cabc313edfe6d9b7c6a222` (باینری آماده لینوکس، مرجع) |
 | `examples/demo.png` | 41,660 | — |
 
+### Summarize (Qwen2.5-1.5B-Instruct GGUF، مدل پیش‌فرض هسته `llama`)
+
+مدل‌ها در git نیستند و فقط با کلیک کاربر در صفحه `/models` دانلود می‌شوند. لایسنس Apache-2.0 (`commercial_use: true`).
+
+| فایل | حجم (بایت) | SHA-256 | URL (commit-pinned) |
+|---|---:|---|---|
+| `qwen2.5-1.5b-instruct-q4_k_m.gguf` | 1,117,320,736 | `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` | https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf |
+
+هسته `llm-api` مدلی از manifest ندارد و به سرور OpenAI-compatible انتخاب کاربر (محلی مثل Ollama/llama.cpp server یا API ابری؛ `base_url`، `model_name` و `api_key` در تنظیمات ذخیره می‌شوند) وصل می‌شود.
+
 ### PDFium (`bblanchon/pdfium-binaries` release `chromium/8230`، بدون V8)
 
 در نسخه ۱ (وب‌اپ محلی لینوکس) رندر PDF در host پایتون با `pypdfium2` انجام می‌شود. `pypdfium2` 5.16.0 (BSD-3-Clause/Apache-2.0، https://pypi.org/project/pypdfium2/) PDFium را داخل wheel خود دارد؛ wheel لینوکس: `pypdfium2-5.16.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl` (4,119,012 بایت، sha256 `0e3db86fab2a61f32fee081bad893fd7935bf2ff48f1dadd4d38d53d27058e75`). در این محیط نصب نیست (`pip install pypdfium2`).
@@ -118,6 +130,9 @@ URL پایه: `https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust/resolve/1
 | `sherpa-onnx` | 2.0.4 (VoxaLocal: 2.0.3) | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx |
 | `sherpa-onnx-sys` | 2.0.4 (لینوکس: `https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-x64-static-lib.tar.bz2`، 25,417,761 بایت، sha256 `26b2dcc7d07885bf3d0662c656bd6f8bdd24f83dad024fead68b1571aba052ed`) | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx |
 | `ort` | `=2.0.0-rc.15` | Apache-2.0 یا MIT (بررسی در کارت ۱۶) | https://github.com/pykeio/ort |
+| `llama-cpp-2` / `llama-cpp-sys-2` | `=0.1.161` (پین‌شده در `engines/llama/Cargo.toml`) | MIT OR Apache-2.0 | https://github.com/utilityai/llama-cpp-rs |
+| `ureq` | 3.x (با feature `rustls`) | MIT OR Apache-2.0 | https://github.com/algesten/ureq |
+| `summarize-common` | محلی (`crates/summarize-common`) | GPL-3.0-or-later | همین ریپو (chunking و map-reduce برای هسته‌های summarize) |
 | ~~`rubato`~~ | حذف شد (به جای آن ffmpeg در host پایتون) | — | — |
 | ~~`cpal`~~ | حذف شد (ضبط میکروفون فقط در مرورگر) | — | — |
 | ~~`symphonia`~~ / ~~`opus`~~ | حذف شدند (decode با ffmpeg در host) | — | — |
@@ -183,6 +198,7 @@ URL پایه: `https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust/resolve/1
 - `opusic-sys 0.7.7` (اگر `cpal`/`opus` استفاده نشود، لازم نیست): سورس `opus/` دارد و با `cmake` بیلد می‌شود (بدون دانلود شبکه).
 - `pdfium-render 0.9.8`: بدون build script؛ در نسخه ۱ جای آن `pypdfium2` است.
 - `tinyasr` vendor و `pokka-core`: بدون build script و بدون دانلود.
+- `llama-cpp-sys-2 0.1.161`: سورس llama.cpp همراه crate است و با `cmake` کامپایل می‌شود (بدون دانلود شبکه)؛ نیازمند `cmake`، کامپایلر C++ و `clang`/`libclang-dev` (bindgen) است. اولین build چند دقیقه طول می‌کشد.
 - `sherpa-onnx-sys` فشرده‌سازی آرشیو را با `bzip2` و `tar` انجام می‌دهد (build-dependencies crateها).
 
 ### دستور نصب کمبودها (اجرا نشده؛ sudo رمز می‌خواهد)

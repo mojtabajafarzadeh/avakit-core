@@ -5,12 +5,13 @@
 # (the same rule as python/avakit/infrastructure/paths.py).
 #
 # Usage:
-#   ./install-engines.sh                  # the four real engines
+#   ./install-engines.sh                  # the six real engines
 #   ./install-engines.sh tinyasr echo     # only the listed engines
 #
 # The build is offline: the native archives must already be provided (see README "Build"):
 #   SHERPA_ONNX_ARCHIVE_DIR  for engine-tinyasr and engine-dpdfnet
 #   ORT_LIB_PATH             for engine-bina
+# engine-llama builds the bundled llama.cpp with cmake, so cmake and a C++ compiler are required.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,13 +27,13 @@ ENGINES_DIR="$DATA_DIR/engines"
 
 ids=("$@")
 if [ ${#ids[@]} -eq 0 ]; then
-  ids=(tinyasr pokka dpdfnet bina)
+  ids=(tinyasr pokka dpdfnet bina llm-api llama)
 fi
 
 pkgs=()
 for id in "${ids[@]}"; do
   if [ ! -f "$ROOT/engines/$id/engine.json" ]; then
-    echo "unknown engine: $id (valid: tinyasr pokka dpdfnet bina echo)" >&2
+    echo "unknown engine: $id (valid: tinyasr pokka dpdfnet bina llm-api llama echo)" >&2
     exit 2
   fi
   pkgs+=(-p "engine-$id")

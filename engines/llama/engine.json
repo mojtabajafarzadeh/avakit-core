@@ -1,0 +1,125 @@
+{
+  "protocol": 1,
+  "id": "llama",
+  "version": "0.1.0",
+  "kind": "summarize",
+  "exec": "engine-llama",
+  "accepts": [{"type": "text"}],
+  "produces": ["text"],
+  "streaming": true,
+  "languages": ["fa", "en"],
+  "models": [
+    {
+      "id": "qwen2.5-1.5b-instruct-q4-k-m",
+      "name": "Qwen2.5-1.5B-Instruct (Q4_K_M, GGUF)",
+      "default": true,
+      "files": [
+        {
+          "name": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+          "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+          "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+          "size": 1117320736
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": true
+    }
+  ],
+  "params": {
+    "system_prompt": {
+      "type": "string",
+      "default": "تو یک دستیار خلاصه‌سازی دقیق هستی. متن کاربر را به زبان خود متن به‌صورت خلاصه‌ای کوتاه، روان و وفادار به نکات کلیدی خلاصه کن. هیچ اطلاعاتی از خودت اضافه نکن.",
+      "label": "پرامپت اولیه (System prompt)",
+      "description": "دستور سیستمی که پیش از متن ورودی به مدل داده می‌شود.",
+      "multiline": true
+    },
+    "temperature": {
+      "type": "number",
+      "default": 0.3,
+      "min": 0,
+      "max": 2,
+      "label": "دما (temperature)",
+      "description": "مقدار کمتر = خروجی قطعی‌تر و محافظه‌کارانه‌تر؛ صفر یعنی انتخاب قطعی (greedy)."
+    },
+    "max_tokens": {
+      "type": "integer",
+      "default": 1024,
+      "min": 32,
+      "max": 8192,
+      "label": "حداکثر توکن خروجی",
+      "description": "بیشترین طول خلاصهٔ تولیدشده."
+    },
+    "top_p": {
+      "type": "number",
+      "default": 0.9,
+      "min": 0,
+      "max": 1,
+      "label": "top_p",
+      "description": "نمونه‌گیری هسته‌ای؛ معمولاً 0.9.",
+      "advanced": true
+    },
+    "top_k": {
+      "type": "integer",
+      "default": 40,
+      "min": 0,
+      "max": 200,
+      "label": "top_k",
+      "description": "تعداد توکن‌های نامزد در هر مرحله؛ صفر یعنی بدون محدودیت.",
+      "advanced": true
+    },
+    "repeat_penalty": {
+      "type": "number",
+      "default": 1.1,
+      "min": 1,
+      "max": 2,
+      "label": "جریمهٔ تکرار (repeat penalty)",
+      "description": "بزرگ‌تر از ۱ تکرار توکن‌ها را کم می‌کند؛ ۱ یعنی خاموش.",
+      "advanced": true
+    },
+    "seed": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 2147483647,
+      "label": "seed",
+      "description": "بذر تصادفی نمونه‌گیری برای خروجی تکرارپذیر.",
+      "advanced": true
+    },
+    "chunk_chars": {
+      "type": "integer",
+      "default": 4000,
+      "min": 500,
+      "max": 64000,
+      "label": "اندازهٔ هر بخش (کاراکتر)",
+      "description": "متن‌های بلندتر از این مقدار تکه‌تکه خلاصه و سپس با هم ادغام می‌شوند؛ این مقدار باید با پنجرهٔ زمینهٔ مدل (context_size) هم‌خوان باشد.",
+      "advanced": true
+    },
+    "context_size": {
+      "type": "integer",
+      "default": 4096,
+      "min": 512,
+      "max": 32768,
+      "label": "اندازهٔ پنجرهٔ زمینه (context)",
+      "description": "تعداد توکن‌هایی که مدل می‌تواند ببیند؛ ورودی و خروجی هر دو در آن جا می‌گیرند.",
+      "advanced": true
+    },
+    "threads": {
+      "type": "integer",
+      "default": 4,
+      "min": 1,
+      "max": 32,
+      "label": "تعداد thread",
+      "description": "تعداد threadهای CPU برای تولید متن.",
+      "advanced": true
+    },
+    "gpu_layers": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 999,
+      "label": "لایه‌های GPU",
+      "description": "تعداد لایه‌هایی که به GPU منتقل می‌شوند؛ صفر یعنی اجرای کامل روی CPU.",
+      "advanced": true
+    }
+  }
+}

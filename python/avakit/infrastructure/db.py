@@ -9,7 +9,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
-SCHEMA_VERSION = 4  # latest entry in _MIGRATIONS
+SCHEMA_VERSION = 5  # latest entry in _MIGRATIONS
 
 _MIGRATIONS: dict[int, list[str]] = {
     1: [
@@ -80,6 +80,15 @@ _MIGRATIONS: dict[int, list[str]] = {
           created_at INTEGER NOT NULL,
           updated_at INTEGER NOT NULL,
           PRIMARY KEY (engine_id, model_id)
+        )
+        """,
+    ],
+    5: [
+        """
+        CREATE TABLE IF NOT EXISTS engine_defaults(
+          engine_id TEXT PRIMARY KEY,
+          params_json TEXT NOT NULL,
+          updated_at INTEGER NOT NULL
         )
         """,
     ],

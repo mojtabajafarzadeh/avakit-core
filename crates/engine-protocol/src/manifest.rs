@@ -104,6 +104,12 @@ pub struct EngineParam {
     /// Specialized tuning knobs are shown under a collapsed "more settings" section.
     #[serde(default)]
     pub advanced: bool,
+    /// Multi-line string params are rendered as a textarea in the UI.
+    #[serde(default)]
+    pub multiline: bool,
+    /// Secret string params are rendered as password inputs and masked in job/artifact output.
+    #[serde(default)]
+    pub secret: bool,
     /// Optional suggestions derived from the selected model's files.
     #[serde(default)]
     pub choices_from: Option<ParamChoicesFrom>,
@@ -145,7 +151,7 @@ impl EngineManifest {
     }
 
     /// Validate manifest rules: protocol == 1, id `[a-z0-9-]+`, kind in
-    /// `stt|tts|denoise|ocr`, exec relative file name (no path separators).
+    /// `stt|tts|denoise|ocr|summarize`, exec relative file name (no path separators).
     pub fn validate(&self) -> Result<(), ManifestError> {
         if self.protocol != 1 {
             return Err(ManifestError::Protocol(self.protocol));
@@ -158,7 +164,10 @@ impl EngineManifest {
         {
             return Err(ManifestError::Invalid(format!("bad id `{}`", self.id)));
         }
-        if !matches!(self.kind.as_str(), "stt" | "tts" | "denoise" | "ocr") {
+        if !matches!(
+            self.kind.as_str(),
+            "stt" | "tts" | "denoise" | "ocr" | "summarize"
+        ) {
             return Err(ManifestError::Invalid(format!("bad kind `{}`", self.kind)));
         }
         if self.exec.is_empty()

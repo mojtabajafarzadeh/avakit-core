@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, Response
 from ...domain.artifact import ArtifactKind
 from ...domain.errors import InvalidRequestError
 from ..schemas import SendArtifactRequest
-from ..state import AppState, send_artifact_to_engine
+from ..state import AppState, public_job_dict, send_artifact_to_engine
 
 router = APIRouter(prefix="/api", tags=["artifacts"])
 
@@ -106,7 +106,7 @@ async def send_artifact(artifact_id: str, req: SendArtifactRequest, request: Req
         model_dir=req.model_dir,
         params=req.params,
     )
-    return job.to_dict()
+    return public_job_dict(state, job)
 
 
 @router.get("/artifact-targets/{artifact_id}")

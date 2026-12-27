@@ -5,8 +5,10 @@ Core of **avakit**, a local, offline engine host for Persian/English speech and 
 - **Engine Protocol v1** (`crates/engine-protocol`) — framed stdin/stdout protocol for sidecar engines;
 - **engine-sdk** (`crates/engine-sdk`) — runtime that turns an `Engine` implementation into a sidecar process;
 - **text helpers** (`crates/fa-text`) — Persian normalization, digits and Jalali dates;
-- **engines** (`engines/{echo,tinyasr,pokka,dpdfnet,bina}`) — reference and real engines, each shipped as a
-  separate executable with an `engine.json` manifest;
+- **summarize helpers** (`crates/summarize-common`) — chunking and map-reduce for summarization engines;
+- **engines** (`engines/{echo,tinyasr,pokka,dpdfnet,bina,llm-api,llama}`) — reference and real engines, each shipped
+  as a separate executable with an `engine.json` manifest (the two `summarize` engines are an
+  OpenAI-compatible API client and a built-in llama.cpp runner for GGUF models);
 - **conformance tool** (`tools/engine-conformance`) and DPDFNet prep tool (`tools/prepare-dpdfnet`);
 - **Python host API** (`python/avakit`) — FastAPI + WebSocket + SQLite service that discovers engines, runs jobs,
   stores artifacts, manages model downloads and exposes `/api/*` and `/ws*`.
@@ -25,8 +27,8 @@ this repository as a separate checkout (sibling `../avakit-core` or `core/` dire
 
 ```
 Cargo.toml / Cargo.lock       Rust workspace (crates/, engines/, tools/engine-conformance)
-crates/                       engine-protocol, engine-sdk, fa-text
-engines/                      echo, tinyasr, pokka, dpdfnet, bina (manifest + source)
+crates/                       engine-protocol, engine-sdk, fa-text, summarize-common
+engines/                      echo, tinyasr, pokka, dpdfnet, bina, llm-api, llama (manifest + source)
 python/                       avakit core Python package ("avakit-core") + tests
   avakit/                     domain / application / infrastructure / presentation
   tests/                      host, engine and protocol tests
@@ -41,7 +43,8 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r python/requirements.txt
 pip install -e python
 
-# build + install engines (offline build needs the native archives, see docs/architecture.md §14)
+# build + install engines (offline build needs the native archives, see docs/architecture.md §14;
+# engine-llama compiles the bundled llama.cpp and needs cmake + a C++ compiler + clang/libclang-dev)
 ./install-engines.sh echo
 
 uvicorn avakit.main:create_app --factory --host 127.0.0.1 --port 8765
@@ -81,6 +84,10 @@ cargo clippy --workspace -- -D warnings
 cargo test --workspace
 cd python && python3 -m pytest
 ```
+
+The two summarization engines (`llm-api`, `llama`) only make network requests when a user runs a
+job: `llm-api` calls the OpenAI-compatible endpoint configured in its settings, everything else stays
+offline after models are downloaded.
 
 The Python test suite builds `engine-echo` from source (`cargo build -p engine-echo`) and uses `ffmpeg`.
 

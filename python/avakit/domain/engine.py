@@ -1,17 +1,77 @@
 """Engine manifest and descriptor domain models (docs/architecture.md §۹)."""
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .errors import InvalidModelError
+from .errors import InvalidModelError, InvalidRequestError
 
 ENGINE_ID_RE = re.compile(r"^[a-z0-9-]+$")
-VALID_KINDS = ("stt", "tts", "denoise", "ocr")
+VALID_KINDS = ("stt", "tts", "denoise", "ocr", "summarize")
 VALID_ACCEPTS = ("audio", "text", "image", "pdf")
 VALID_PARAM_TYPES = ("integer", "number", "string", "boolean", "enum")
+# Upper bound for string parameter values stored as engine defaults (long prompts are allowed).
+MAX_PARAM_STRING_CHARS = 200_000
+
+
+def _check_range(name: str, value: int | float, schema: dict[str, Any]) -> None:
+    lo, hi = schema.get("min"), schema.get("max")
+    if isinstance(lo, (int, float)) and not isinstance(lo, bool) and value < lo:
+        raise InvalidRequestError(f"parameter `{name}` must be >= {lo}")
+    if isinstance(hi, (int, float)) and not isinstance(hi, bool) and value > hi:
+        raise InvalidRequestError(f"parameter `{name}` must be <= {hi}")
+
+
+def validate_param_value(name: str, schema: dict[str, Any], value: Any) -> Any:
+    """Validate one parameter value against its manifest schema (engine defaults API)."""
+    t = schema.get("type")
+    if t == "integer":
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise InvalidRequestError(f"parameter `{name}` must be an integer")
+        _check_range(name, value, schema)
+        return value
+    if t == "number":
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise InvalidRequestError(f"parameter `{name}` must be a number")
+        if not math.isfinite(float(value)):
+            raise InvalidRequestError(f"parameter `{name}` must be a finite number")
+        _check_range(name, float(value), schema)
+        return value
+    if t == "boolean":
+        if not isinstance(value, bool):
+            raise InvalidRequestError(f"parameter `{name}` must be a boolean")
+        return value
+    if t == "string":
+        if not isinstance(value, str):
+            raise InvalidRequestError(f"parameter `{name}` must be a string")
+        if len(value) > MAX_PARAM_STRING_CHARS:
+            raise InvalidRequestError(
+                f"parameter `{name}` is too long (> {MAX_PARAM_STRING_CHARS} characters)"
+            )
+        return value
+    if t == "enum":
+        options = schema.get("options") or []
+        if value not in options:
+            raise InvalidRequestError(
+                f"parameter `{name}` must be one of {options}, got {value!r}"
+            )
+        return value
+    raise InvalidRequestError(f"parameter `{name}` has unsupported schema type {t!r}")
+
+
+def redact_secret_params(descriptor: "EngineDescriptor", params: dict[str, Any]) -> dict[str, Any]:
+    """Copy `params` with values of manifest params marked `secret: true` replaced by `***`."""
+    out = dict(params or {})
+    for key, schema in descriptor.manifest.params.items():
+        if key in out and isinstance(schema, dict) and schema.get("secret") is True:
+            if out[key] not in ("", None):
+                out[key] = "***"
+            else:
+                out[key] = ""
+    return out
 
 
 def is_safe_relative_name(name: object) -> bool:

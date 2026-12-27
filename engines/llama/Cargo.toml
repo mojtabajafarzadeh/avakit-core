@@ -1,0 +1,17 @@
+[package]
+name = "engine-llama"
+description = "Summarize engine: built-in llama.cpp (GGUF models) via Engine Protocol v1"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "engine-llama"
+path = "src/main.rs"
+
+[dependencies]
+engine-sdk = { path = "../../crates/engine-sdk" }
+summarize-common = { path = "../../crates/summarize-common" }
+llama-cpp-2 = "=0.1.161"
+serde_json = "1"

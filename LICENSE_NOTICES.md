@@ -14,6 +14,10 @@ Bundled/vendored and external components of avakit-core:
 | ONNX Runtime (via `ort` / `ort-sys`) | `ort` 2.0.0-rc.15, https://github.com/pykeio/ort ; runtime https://github.com/microsoft/onnxruntime | MIT (ORT), MIT/Apache-2.0 (`ort`) | Statically linked by engines that use `ort` |
 | DPDFNet | Ceva-IP/DPDFNet, Apache-2.0 | Apache-2.0 | Speech enhancement model (baseline); attribution to Ceva-IP |
 | fast-dpdfnet | https://github.com/suyash-singh101/fast-dpdfnet | Apache-2.0 | Build-time optimization |
+| llama.cpp (built into `engine-llama` via `llama-cpp-sys-2`) | https://github.com/ggml-org/llama.cpp (bundled with crate `llama-cpp-sys-2` 0.1.161 from `llama-cpp-2` commit `e7af607ebd5ec2932709ef918c17cca2f9b0fce4`) | MIT | Local GGUF inference; compiled into the engine binary |
+| llama-cpp-2 / llama-cpp-sys-2 | 0.1.161, https://github.com/utilityai/llama-cpp-rs | MIT OR Apache-2.0 | Rust bindings used by `engines/llama` |
+| ureq | 3.x, https://github.com/algesten/ureq | MIT OR Apache-2.0 | HTTP client used by `engines/llm-api` for a user-configured OpenAI-compatible endpoint |
+| Qwen2.5-1.5B-Instruct (Q4_K_M GGUF) | `Qwen/Qwen2.5-1.5B-Instruct-GGUF` commit `91cad51170dc346986eccefdc2dd33a9da36ead9` | **Apache-2.0** | Default summarization model for `llama`; commercial use allowed. Downloaded on demand, not bundled. |
 | Bina 0.4 Microscopy (Rust) | `Reza2kn/Bina-0.4-Microscopy-Rust` sha `126d4cc09035b60b204cdb08fa1e68588fa36b8e` | **CC BY-NC 4.0** | **Non-commercial only.** Separately distributed as an optional model pack, not part of the GPL distribution. Pipeline ported in `engines/bina/src/main.rs`. |
 | pypdfium2 | 5.16.0, https://github.com/pypdfium2-team/pypdfium2 | BSD-3-Clause / Apache-2.0 | PDF rendering; bundles PDFium |
 | PDFium and bundled third-party libraries (from `bblanchon/pdfium-binaries` release `chromium/8230`, `licenses/` folder) | https://github.com/bblanchon/pdfium-binaries | BSD-3-Clause (PDFium) and licenses of bundled libraries (lcms, abseil, dragonbox, simdutf, ...) | See the `licenses/` directory of the pdfium-binaries release |
