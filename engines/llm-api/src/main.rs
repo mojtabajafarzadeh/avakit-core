@@ -37,16 +37,21 @@ struct Config {
 
 impl Config {
     fn from_params(params: &Value) -> EngineResult<Self> {
-        let raw_base = str_param(params, "base_url").unwrap_or_else(|| DEFAULT_BASE_URL.to_string());
+        let raw_base =
+            str_param(params, "base_url").unwrap_or_else(|| DEFAULT_BASE_URL.to_string());
         let base_url = raw_base.trim().trim_end_matches('/').to_string();
-        if !(base_url.starts_with("http://") || base_url.starts_with("https://")) || base_url.len() <= 7
+        if !(base_url.starts_with("http://") || base_url.starts_with("https://"))
+            || base_url.len() <= 7
         {
             return Err(EngineError::new(
                 "invalid_input",
                 "base_url must start with http:// or https://",
             ));
         }
-        let model_name = str_param(params, "model_name").unwrap_or_default().trim().to_string();
+        let model_name = str_param(params, "model_name")
+            .unwrap_or_default()
+            .trim()
+            .to_string();
         if model_name.is_empty() {
             return Err(EngineError::new(
                 "invalid_input",
@@ -57,11 +62,15 @@ impl Config {
             .unwrap_or(0.3)
             .clamp(0.0, 2.0);
         let top_p = number_param(params, "top_p").unwrap_or(0.9).clamp(0.0, 1.0);
-        let max_tokens = uint_param(params, "max_tokens").unwrap_or(1024).clamp(16, 8192);
+        let max_tokens = uint_param(params, "max_tokens")
+            .unwrap_or(1024)
+            .clamp(16, 8192);
         let chunk_chars = uint_param(params, "chunk_chars")
             .unwrap_or(DEFAULT_CHUNK_CHARS)
             .clamp(500, 64_000) as usize;
-        let timeout_s = uint_param(params, "timeout_seconds").unwrap_or(120).clamp(5, 1800);
+        let timeout_s = uint_param(params, "timeout_seconds")
+            .unwrap_or(120)
+            .clamp(5, 1800);
         Ok(Self {
             base_url,
             model_name,
@@ -112,7 +121,10 @@ fn parse_response(body: &str) -> EngineResult<String> {
             .get("message")
             .and_then(Value::as_str)
             .unwrap_or("API error");
-        return Err(EngineError::new("internal", format!("API error: {message}")));
+        return Err(EngineError::new(
+            "internal",
+            format!("API error: {message}"),
+        ));
     }
     let content = value
         .get("choices")
@@ -126,7 +138,10 @@ fn parse_response(body: &str) -> EngineResult<String> {
         })?;
     let content = content.trim();
     if content.is_empty() {
-        return Err(EngineError::new("internal", "API returned an empty summary"));
+        return Err(EngineError::new(
+            "internal",
+            "API returned an empty summary",
+        ));
     }
     Ok(content.to_string())
 }
@@ -155,9 +170,10 @@ fn http_chat(config: &Config, user_prompt: &str) -> EngineResult<String> {
         }
     })?;
     let status = response.status().as_u16();
-    let text = response.body_mut().read_to_string().map_err(|e| {
-        EngineError::new("internal", format!("could not read API response: {e}"))
-    })?;
+    let text = response
+        .body_mut()
+        .read_to_string()
+        .map_err(|e| EngineError::new("internal", format!("could not read API response: {e}")))?;
     if !(200..300).contains(&status) {
         let snippet: String = text.chars().take(400).collect();
         return Err(EngineError::new(
@@ -169,7 +185,11 @@ fn http_chat(config: &Config, user_prompt: &str) -> EngineResult<String> {
 }
 
 /// Run one HTTP request on a worker thread and wait for it while polling the cancel flag.
-fn request_cancellable(config: &Config, user_prompt: &str, job: &JobContext) -> EngineResult<Option<String>> {
+fn request_cancellable(
+    config: &Config,
+    user_prompt: &str,
+    job: &JobContext,
+) -> EngineResult<Option<String>> {
     let (tx, rx) = mpsc::channel::<EngineResult<String>>();
     let config = config.clone();
     let prompt = user_prompt.to_string();
@@ -307,9 +327,11 @@ mod tests {
 
     #[test]
     fn config_requires_model_name() {
-        let err = Config::from_params(&json!({"base_url": "http://127.0.0.1:11434/v1"})).unwrap_err();
+        let err =
+            Config::from_params(&json!({"base_url": "http://127.0.0.1:11434/v1"})).unwrap_err();
         assert_eq!(err.code, "invalid_input");
-        let err = Config::from_params(&json!({"base_url": "ftp://x", "model_name": "m"})).unwrap_err();
+        let err =
+            Config::from_params(&json!({"base_url": "ftp://x", "model_name": "m"})).unwrap_err();
         assert_eq!(err.code, "invalid_input");
     }
 

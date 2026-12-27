@@ -61,7 +61,9 @@ impl Config {
                 .unwrap_or(1.1)
                 .clamp(0.5, 2.0) as f32,
             seed: uint_param(params, "seed").unwrap_or(0).min(u32::MAX as u64) as u32,
-            max_tokens: uint_param(params, "max_tokens").unwrap_or(1024).clamp(32, 8192),
+            max_tokens: uint_param(params, "max_tokens")
+                .unwrap_or(1024)
+                .clamp(32, 8192),
             chunk_chars: uint_param(params, "chunk_chars")
                 .unwrap_or(DEFAULT_CHUNK_CHARS)
                 .clamp(500, 64_000) as usize,
@@ -175,14 +177,16 @@ impl LoadedModel {
     ) -> EngineResult<Option<String>> {
         let mut messages: Vec<LlamaChatMessage> = Vec::new();
         if !config.system_prompt.trim().is_empty() {
-            messages.push(LlamaChatMessage::new(
-                "system".to_string(),
-                config.system_prompt.clone(),
-            ).map_err(|e| EngineError::new("invalid_input", format!("invalid system prompt: {e}")))?);
+            messages.push(
+                LlamaChatMessage::new("system".to_string(), config.system_prompt.clone()).map_err(
+                    |e| EngineError::new("invalid_input", format!("invalid system prompt: {e}")),
+                )?,
+            );
         }
         messages.push(
-            LlamaChatMessage::new("user".to_string(), user_prompt.to_string())
-                .map_err(|e| EngineError::new("invalid_input", format!("invalid input text: {e}")))?,
+            LlamaChatMessage::new("user".to_string(), user_prompt.to_string()).map_err(|e| {
+                EngineError::new("invalid_input", format!("invalid input text: {e}"))
+            })?,
         );
         let chat_prompt = self
             .model
@@ -228,8 +232,9 @@ impl LoadedModel {
                 .map_err(|e| EngineError::new("internal", format!("batch add failed: {e}")))?;
             pos += 1;
             if batch.n_tokens() as usize == N_BATCH || is_last {
-                ctx.decode(&mut batch)
-                    .map_err(|e| EngineError::new("internal", format!("prompt decode failed: {e}")))?;
+                ctx.decode(&mut batch).map_err(|e| {
+                    EngineError::new("internal", format!("prompt decode failed: {e}"))
+                })?;
                 batch.clear();
             }
         }
@@ -320,7 +325,10 @@ impl LlamaEngine {
         // Drop the previous model (and its backend) before initializing a new backend.
         self.loaded = None;
         let mut backend = LlamaBackend::init().map_err(|e| {
-            EngineError::new("model_load_failed", format!("llama backend init failed: {e}"))
+            EngineError::new(
+                "model_load_failed",
+                format!("llama backend init failed: {e}"),
+            )
         })?;
         backend.void_logs();
         let model_params = LlamaModelParams::default().with_n_gpu_layers(gpu_layers);
@@ -362,7 +370,12 @@ impl Engine for LlamaEngine {
         let path = resolve_model_file(Path::new(ctx.model_dir), ctx.model_id)
             .map_err(|msg| EngineError::new("model_not_found", msg))?;
         let config = Config::from_params(ctx.params)?;
-        self.ensure_model(&path, config.context_size, config.threads, config.gpu_layers)?;
+        self.ensure_model(
+            &path,
+            config.context_size,
+            config.threads,
+            config.gpu_layers,
+        )?;
         self.model_path = Some(path);
         self.model_id = ctx.model_id.to_string();
         self.text.clear();
@@ -374,7 +387,12 @@ impl Engine for LlamaEngine {
         let Some(path) = self.model_path.clone() else {
             return Err(EngineError::new("invalid_state", "engine not loaded"));
         };
-        self.ensure_model(&path, config.context_size, config.threads, config.gpu_layers)?;
+        self.ensure_model(
+            &path,
+            config.context_size,
+            config.threads,
+            config.gpu_layers,
+        )?;
         self.config = Some(config);
         self.text.clear();
         Ok(())

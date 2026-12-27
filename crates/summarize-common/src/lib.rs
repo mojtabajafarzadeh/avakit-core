@@ -126,7 +126,10 @@ mod tests {
     #[test]
     fn chunk_text_short_and_empty() {
         assert!(chunk_text("   \n\t ", 100).is_empty());
-        assert_eq!(chunk_text("  سلام دنیا  ", 100), vec!["سلام دنیا".to_string()]);
+        assert_eq!(
+            chunk_text("  سلام دنیا  ", 100),
+            vec!["سلام دنیا".to_string()]
+        );
     }
 
     #[test]
@@ -140,7 +143,10 @@ mod tests {
             assert!(c.starts_with("کلمه"), "word was split: {c}");
         }
         let rebuilt = chunks.join(" ");
-        assert_eq!(rebuilt.split_whitespace().count(), text.split_whitespace().count());
+        assert_eq!(
+            rebuilt.split_whitespace().count(),
+            text.split_whitespace().count()
+        );
     }
 
     #[test]
