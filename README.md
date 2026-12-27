@@ -11,9 +11,9 @@ Core of **avakit**, a local, offline engine host for Persian/English speech and 
 - **Python host API** (`python/avakit`) — FastAPI + WebSocket + SQLite service that discovers engines, runs jobs,
   stores artifacts, manages model downloads and exposes `/api/*` and `/ws*`.
 
-The web UI lives in the [avakit](https://github.com/mojtabajafarzadeh/avakit) repository, which consumes this
-repository as a git submodule at `core/`. Any other interface (a Windows desktop app, a CLI, a mobile client, …)
-can use this project in either of two ways:
+The web UI lives in the [avakit](https://github.com/mojtabajafarzadeh/avakit) repository, which consumes
+this repository as a separate checkout (sibling `../avakit-core` or `core/` directory). Any other interface
+(a Windows desktop app, a CLI, a mobile client, …) can use this project in either of two ways:
 
 1. **Talk HTTP/WebSocket to the host API** — run the FastAPI app (`avakit.main:create_app`) and call `/api/*`
    and `/ws` / `/ws/mic`; `/api/health`, `/api/engines`, `/api/jobs`, `/api/artifacts`, `/api/models`, …
