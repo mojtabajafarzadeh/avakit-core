@@ -560,10 +560,13 @@ mod tests {
         let mut out = String::new();
         let mut pending = Vec::new();
         let bytes = "سلام".as_bytes();
-        append_utf8(&mut pending, &bytes[..2], &mut out);
+        append_utf8(&mut pending, &bytes[..1], &mut out);
         assert_eq!(out, "");
-        append_utf8(&mut pending, &bytes[2..5], &mut out);
-        append_utf8(&mut pending, &bytes[5..], &mut out);
+        append_utf8(&mut pending, &bytes[1..4], &mut out);
+        assert_eq!(out, "سل");
+        append_utf8(&mut pending, &bytes[4..7], &mut out);
+        assert_eq!(out, "سلا");
+        append_utf8(&mut pending, &bytes[7..], &mut out);
         assert_eq!(out, "سلام");
         assert!(pending.is_empty());
         append_utf8(&mut pending, &[0xff], &mut out);
