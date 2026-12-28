@@ -248,19 +248,19 @@ impl EngineManifest {
                     )));
                 }
             }
-            if let Some(name) = &api.id_from {
-                if !api.params.contains(name) {
-                    return Err(ManifestError::Invalid(format!(
-                        "api_model.id_from `{name}` is not in api_model.params"
-                    )));
-                }
+            if let Some(name) = &api.id_from
+                && !api.params.contains(name)
+            {
+                return Err(ManifestError::Invalid(format!(
+                    "api_model.id_from `{name}` is not in api_model.params"
+                )));
             }
-            if let Some(name) = &api.url_param {
-                if !api.params.contains(name) {
-                    return Err(ManifestError::Invalid(format!(
-                        "api_model.url_param `{name}` is not in api_model.params"
-                    )));
-                }
+            if let Some(name) = &api.url_param
+                && !api.params.contains(name)
+            {
+                return Err(ManifestError::Invalid(format!(
+                    "api_model.url_param `{name}` is not in api_model.params"
+                )));
             }
         }
         Ok(())
