@@ -104,7 +104,7 @@ URL پایه: `https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust/resolve/1
 |---|---:|---|---|
 | `qwen2.5-1.5b-instruct-q4_k_m.gguf` | 1,117,320,736 | `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` | https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf |
 
-هسته `llm-api` مدلی از manifest ندارد و به سرور OpenAI-compatible انتخاب کاربر (محلی مثل Ollama/llama.cpp server یا API ابری؛ `base_url`، `model_name` و `api_key` در تنظیمات ذخیره می‌شوند) وصل می‌شود.
+هسته `llm-api` مدلی از manifest ندارد و به سرور OpenAI-compatible انتخاب کاربر (محلی مثل Ollama/llama.cpp server یا API ابری) وصل می‌شود. مدل‌های API (endpoint، نام مدل و کلید) از تب «از API» صفحه `/models` به‌عنوان مدل سفارشی همان هسته تعریف و در `installed_models.config_json` ذخیره می‌شوند؛ `base_url`، `model_name` و `api_key` همچنان در تنظیمات هر هسته هم قابل ذخیره به‌عنوان پیش‌فرض هستند.
 
 ### PDFium (`bblanchon/pdfium-binaries` release `chromium/8230`، بدون V8)
 

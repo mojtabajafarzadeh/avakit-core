@@ -525,6 +525,27 @@ def effective_params(
     return out
 
 
+def effective_job_params(
+    state: AppState,
+    descriptor: EngineDescriptor,
+    model_id: str | None,
+    params: dict[str, Any],
+) -> dict[str, Any]:
+    """Job params for `model_id`: defaults and saved values, then API model config.
+
+    An API model's own stored endpoint/model/key values override the manifest/saved/request
+    values for the fields it defines, so selecting the model on a page or in a pipeline uses
+    the API configuration that was entered when the model was defined.
+    """
+    merged = effective_params(
+        descriptor, params, state.engine_defaults.public_values(descriptor)
+    )
+    spec, _ = state.models.find_model(descriptor, model_id)
+    if spec is not None and spec.source == "api" and spec.config:
+        merged.update(spec.config)
+    return merged
+
+
 def public_job_dict(state: "AppState", job: Job) -> dict[str, Any]:
     """Job dict for API/WebSocket consumers with secret params (`secret: true`) masked."""
     d = job.to_dict()
@@ -575,11 +596,9 @@ async def run_job_task(
             job.status = JobStatus.RUNNING
             publish({"event": "job://started", "job": public_job_dict(state, job)})
             descriptor = state.engines.get(job.engine_id)
-            model_id = job.model_id or descriptor.manifest.default_model_id() or "default"
+            model_id = job.model_id or state.models.default_model_id(descriptor) or "default"
             job.model_id = model_id
-            job.params = effective_params(
-                descriptor, job.params, state.engine_defaults.public_values(descriptor)
-            )
+            job.params = effective_job_params(state, descriptor, model_id, job.params)
             resolved_model_dir = resolve_model_dir(state, descriptor, model_id, model_dir)
             accepted = required_accept_types(descriptor)
             inputs = [await _resolve_artifact_input(state, i) for i in inputs]
@@ -788,11 +807,12 @@ def start_job(
     if parent_id is not None:
         state.artifacts.get(parent_id)
     job_id = new_job_id()
+    resolved_model = model_id or state.models.default_model_id(descriptor)
     job = Job(
         id=job_id,
         engine_id=engine_id,
-        model_id=model_id or descriptor.manifest.default_model_id(),
-        params=effective_params(descriptor, params, state.engine_defaults.public_values(descriptor)),
+        model_id=resolved_model,
+        params=effective_job_params(state, descriptor, resolved_model, params),
         parent_id=parent_id,
         engine_kind=descriptor.manifest.kind,
     )

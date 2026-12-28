@@ -135,6 +135,30 @@ class ModelFile:
 
 
 @dataclass(frozen=True)
+class ApiModelConfig:
+    """Declarative support for user-defined API models (no files on disk).
+
+    `params` lists the manifest parameter names that describe one model (for example
+    `base_url`, `model_name`, `api_key`); their values are stored per model and merged into the
+    job params when that model is selected. `required` names the fields that must be non-empty,
+    `id_from` suggests a model id from one field, and `url_param` is shown as the model source.
+    """
+
+    params: tuple[str, ...]
+    required: tuple[str, ...] = ()
+    id_from: str | None = None
+    url_param: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "params": list(self.params),
+            "required": list(self.required),
+            "id_from": self.id_from,
+            "url_param": self.url_param,
+        }
+
+
+@dataclass(frozen=True)
 class ModelSpec:
     id: str
     default: bool = False
@@ -144,14 +168,18 @@ class ModelSpec:
     name: str | None = None
     description: str | None = None
     # Where the model comes from: "manifest" (declared in engine.json), "hf" (installed from a
-    # Hugging Face URL) or "zip" (installed from an uploaded zip model pack).
+    # Hugging Face URL), "zip" (installed from an uploaded zip model pack), "local" (installed
+    # from one local model file) or "api" (defined by an API endpoint/model name, no files).
     source: str = "manifest"
     source_url: str | None = None
     revision: str | None = None
+    # Values of the engine's `api_model.params` for models defined through an API (secret
+    # values are masked whenever the model is returned through the API).
+    config: dict[str, Any] | None = None
 
     @property
     def custom(self) -> bool:
-        """True for models installed from Hugging Face or a zip (not declared in engine.json)."""
+        """True for models not declared in engine.json (installed or defined via API)."""
         return self.source != "manifest"
 
     @classmethod
@@ -188,6 +216,7 @@ class EngineManifest:
     languages: tuple[str, ...] = ()
     models: tuple[ModelSpec, ...] = ()
     params: dict[str, dict[str, Any]] = field(default_factory=dict)
+    api_model: ApiModelConfig | None = None
 
     @classmethod
     def from_dict(cls, d: Any) -> "EngineManifest":
@@ -240,6 +269,47 @@ class EngineManifest:
                 raise InvalidModelError(f"invalid param schema for `{name}`")
             if schema.get("type") == "enum" and not schema.get("options"):
                 raise InvalidModelError(f"enum param `{name}` has no options")
+        api_model = None
+        raw_api = d.get("api_model")
+        if raw_api is not None:
+            if not isinstance(raw_api, dict):
+                raise InvalidModelError("api_model must be an object")
+            api_params = raw_api.get("params")
+            if (
+                not isinstance(api_params, list)
+                or not api_params
+                or not all(isinstance(x, str) and x for x in api_params)
+            ):
+                raise InvalidModelError("api_model.params must be a non-empty list of param names")
+            if len(set(api_params)) != len(api_params):
+                raise InvalidModelError("api_model.params contains duplicates")
+            for name in api_params:
+                if name not in params:
+                    raise InvalidModelError(f"api_model refers to unknown param `{name}`")
+            api_required = raw_api.get("required") or []
+            if not isinstance(api_required, list) or not all(
+                isinstance(x, str) for x in api_required
+            ):
+                raise InvalidModelError("api_model.required must be a list of param names")
+            for name in api_required:
+                if name not in api_params:
+                    raise InvalidModelError(
+                        f"api_model.required refers to `{name}`, which is not in api_model.params"
+                    )
+            id_from = raw_api.get("id_from")
+            if id_from is not None and (not isinstance(id_from, str) or id_from not in api_params):
+                raise InvalidModelError("api_model.id_from is not in api_model.params")
+            url_param = raw_api.get("url_param")
+            if url_param is not None and (
+                not isinstance(url_param, str) or url_param not in api_params
+            ):
+                raise InvalidModelError("api_model.url_param is not in api_model.params")
+            api_model = ApiModelConfig(
+                params=tuple(api_params),
+                required=tuple(api_required),
+                id_from=id_from,
+                url_param=url_param,
+            )
         return cls(
             protocol=protocol,
             id=eid,
@@ -252,6 +322,7 @@ class EngineManifest:
             languages=tuple(languages),
             models=tuple(ModelSpec.from_dict(m) for m in models),
             params=params,
+            api_model=api_model,
         )
 
     def default_model_id(self) -> str | None:
@@ -291,6 +362,7 @@ class EngineDescriptor:
             "streaming": m.streaming,
             "languages": list(m.languages),
             "default_model": m.default_model_id(),
+            "api_model": m.api_model.to_dict() if m.api_model else None,
             "models": [
                 {
                     "id": mod.id,

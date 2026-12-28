@@ -86,8 +86,8 @@ cd python && python3 -m pytest
 ```
 
 The two summarization engines (`llm-api`, `llama`) only make network requests when a user runs a
-job: `llm-api` calls the OpenAI-compatible endpoint configured in its settings, everything else stays
-offline after models are downloaded.
+job: `llm-api` calls the OpenAI-compatible endpoint configured in its settings or in a model defined
+through `POST /api/models/install-api`, everything else stays offline after models are downloaded.
 
 The Python test suite builds `engine-echo` from source (`cargo build -p engine-echo`) and uses `ffmpeg`.
 

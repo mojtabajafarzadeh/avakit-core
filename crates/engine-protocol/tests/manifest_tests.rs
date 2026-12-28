@@ -105,6 +105,51 @@ fn rejects_bad_id_kind_exec_and_file() {
 }
 
 #[test]
+fn parses_and_validates_api_model_config() {
+    let with_api = GOOD
+        .replace(
+            "\"threads\": {\"type\": \"integer\", \"default\": 4, \"min\": 1, \"max\": 16}",
+            "\"base_url\": {\"type\": \"string\"}, \"model_name\": {\"type\": \"string\"}, \"api_key\": {\"type\": \"string\", \"secret\": true}",
+        )
+        .replace(
+            "\n}",
+            ",\n  \"api_model\": {\"params\": [\"base_url\", \"model_name\", \"api_key\"], \"required\": [\"base_url\", \"model_name\"], \"id_from\": \"model_name\", \"url_param\": \"base_url\"}\n}",
+        );
+    let m = EngineManifest::from_json_str(&with_api).unwrap();
+    let api = m.api_model.as_ref().unwrap();
+    assert_eq!(
+        api.params,
+        vec![
+            "base_url".to_string(),
+            "model_name".to_string(),
+            "api_key".to_string()
+        ]
+    );
+    assert_eq!(api.id_from.as_deref(), Some("model_name"));
+    assert_eq!(api.url_param.as_deref(), Some("base_url"));
+    for bad in [
+        "\"api_model\": {\"params\": [\"missing\"]}",
+        "\"api_model\": {\"params\": [\"base_url\", \"base_url\"]}",
+        "\"api_model\": {\"params\": [\"base_url\"], \"required\": [\"model_name\"]}",
+        "\"api_model\": {\"params\": [\"base_url\"], \"id_from\": \"model_name\"}",
+    ] {
+        let bad_json = GOOD
+            .replace(
+                "\"threads\": {\"type\": \"integer\", \"default\": 4, \"min\": 1, \"max\": 16}",
+                "\"base_url\": {\"type\": \"string\"}, \"model_name\": {\"type\": \"string\"}",
+            )
+            .replace("\n}", &format!(",\n  {bad}\n}}"));
+        assert!(
+            matches!(
+                EngineManifest::from_json_str(&bad_json),
+                Err(ManifestError::Invalid(_))
+            ),
+            "expected invalid for {bad}"
+        );
+    }
+}
+
+#[test]
 fn rejects_invalid_json_and_enum_without_options() {
     assert!(matches!(
         EngineManifest::from_json_str("{bad"),

@@ -11,6 +11,8 @@ Storage layout (docs/architecture.md §۱۱):
   existing `.part` file, verify size + SHA-256, and atomically move the file into place.
 - Local import copies a user-chosen file (or `.gz`) from disk, verifies it like a download, and
   stores it under the target model directory.
+- API models (manifest `api_model`) have no files; their API configuration (endpoint, model
+  name, key) is stored in `installed_models.config_json` and they are ready immediately.
 
 All paths are built from validated manifest names (`is_safe_relative_name`) plus validated
 engine/model ids; nothing from a request is joined into a path directly.
@@ -39,6 +41,8 @@ from ..domain.engine import (
     ModelFile,
     ModelSpec,
     is_safe_relative_name,
+    redact_secret_params,
+    validate_param_value,
 )
 from ..domain.errors import DomainError, ErrorCode
 from .huggingface import (
@@ -125,6 +129,9 @@ class ModelStatus:
     source: str = "manifest"
     source_url: str | None = None
     custom: bool = False
+    # API model fields from `<data_dir>/avakit.db` (`installed_models.config_json`), with secret
+    # values masked; None for file-backed models.
+    api_config: dict[str, Any] | None = None
 
     @property
     def total_bytes(self) -> int:
@@ -146,6 +153,7 @@ class ModelStatus:
             "source": self.source,
             "source_url": self.source_url,
             "custom": self.custom,
+            "api_config": self.api_config,
             "files": [
                 {
                     "name": f.name,
@@ -513,6 +521,26 @@ class ModelManager:
 
     def model_status(self, descriptor: EngineDescriptor, model: ModelSpec) -> ModelStatus:
         eid = descriptor.id
+        if model.source == "api":
+            # API models have no files; their config is stored with the registry row and the
+            # model is ready as soon as it is defined.
+            return ModelStatus(
+                engine_id=eid,
+                model_id=model.id,
+                name=model.name,
+                default=model.default,
+                installed=True,
+                complete=True,
+                license=model.license,
+                commercial_use=model.commercial_use,
+                dir=str(self.model_dir(eid, model.id)),
+                files=[],
+                problem=None,
+                source=model.source,
+                source_url=model.source_url,
+                custom=model.custom,
+                api_config=redact_secret_params(descriptor, model.config or {}),
+            )
         files = [self._file_status(eid, model.id, f) for f in model.files]
         installed = bool(files) and all(f.present for f in files)
         complete = bool(files) and all(f.present and f.verified for f in files)
@@ -551,6 +579,13 @@ class ModelManager:
                 files = tuple(
                     ModelFile.from_dict(f) for f in raw_files if isinstance(f, dict)
                 )
+                config: dict[str, Any] | None = None
+                raw_config = row["config_json"]
+                if raw_config:
+                    loaded_config = json.loads(raw_config)
+                    if not isinstance(loaded_config, dict):
+                        raise ValueError("config_json is not an object")
+                    config = loaded_config
             except (ValueError, TypeError, DomainError) as e:
                 log.warning(
                     "ignoring corrupt installed model %s/%s: %s", engine_id, row["model_id"], e
@@ -568,16 +603,31 @@ class ModelManager:
                     source=row["source"] or "zip",
                     source_url=row["source_url"],
                     revision=row["revision"],
+                    config=config,
                 )
             )
         return specs
 
     def models_for(self, descriptor: EngineDescriptor) -> list[ModelSpec]:
-        """Manifest models first, then models installed from Hugging Face, a zip or a local file."""
+        """Manifest models first, then models installed from Hugging Face, a zip, a file or an API."""
         manifest = list(descriptor.manifest.models)
         declared = {m.id for m in manifest}
         extra = [m for m in self.registered_specs(descriptor.id) if m.id not in declared]
         return manifest + extra
+
+    def default_model_id(self, descriptor: EngineDescriptor) -> str | None:
+        """The manifest default model, or the first API model when the manifest declares none.
+
+        Custom file models are never the default; an API model is the only sensible default for
+        an engine whose models are all defined through an API (such as `llm-api`).
+        """
+        mid = descriptor.manifest.default_model_id()
+        if mid is not None:
+            return mid
+        for spec in self.registered_specs(descriptor.id):
+            if spec.source == "api":
+                return spec.id
+        return None
 
     def _check_new_model_id(self, descriptor: EngineDescriptor, model_id: str) -> None:
         if not is_safe_relative_name(model_id) or "/" in model_id:
@@ -604,6 +654,7 @@ class ModelManager:
         revision: str | None = None,
         license: str | None = None,
         commercial_use: bool | None = None,
+        config: dict[str, Any] | None = None,
     ) -> ModelSpec:
         """Create/replace the registry row of a custom installed model."""
         eid = descriptor.id
@@ -611,15 +662,16 @@ class ModelManager:
         self._check_new_model_id(descriptor, model_id)
         now = int(time.time())
         files_json = json.dumps([f.to_dict() for f in files], ensure_ascii=False)
+        config_json = json.dumps(config, ensure_ascii=False) if config is not None else None
         with self.db.lock, self.db.conn:
             self.db.conn.execute(
                 "INSERT INTO installed_models(engine_id, model_id, name, source, source_url, revision, "
-                "license, commercial_use, files_json, created_at, updated_at) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(engine_id, model_id) DO UPDATE SET "
+                "license, commercial_use, files_json, config_json, created_at, updated_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(engine_id, model_id) DO UPDATE SET "
                 "name=excluded.name, source=excluded.source, source_url=excluded.source_url, "
                 "revision=excluded.revision, license=excluded.license, "
                 "commercial_use=excluded.commercial_use, files_json=excluded.files_json, "
-                "updated_at=excluded.updated_at",
+                "config_json=excluded.config_json, updated_at=excluded.updated_at",
                 (
                     eid,
                     model_id,
@@ -630,6 +682,7 @@ class ModelManager:
                     license,
                     None if commercial_use is None else int(bool(commercial_use)),
                     files_json,
+                    config_json,
                     now,
                     now,
                 ),
@@ -1344,6 +1397,78 @@ class ModelManager:
             descriptor.id, spec.id, "installed", status.total_bytes, status.total_bytes
         )
         return status
+
+    # ---- define a model available through an API (no files) ----
+    def install_api_model(
+        self,
+        descriptor: EngineDescriptor,
+        model_id: str | None,
+        config: dict[str, Any],
+        *,
+        name: str | None = None,
+    ) -> ModelStatus:
+        """Register a model available through an API, as declared by the engine's `api_model`.
+
+        `config` holds the values of the manifest params listed in `manifest.api_model.params`
+        (for example `base_url`, `model_name`, `api_key`). They are validated against the same
+        param schemas, stored on the custom model row (secret values are masked in API
+        responses) and merged into job params when this model is selected.
+        """
+        api = descriptor.manifest.api_model
+        if api is None:
+            raise DomainError(
+                ErrorCode.INVALID_REQUEST,
+                f"engine `{descriptor.id}` does not declare API model support (`api_model`)",
+            )
+        if not isinstance(config, dict):
+            raise DomainError(ErrorCode.INVALID_REQUEST, "API model `config` must be an object")
+        unknown = sorted(set(config) - set(api.params))
+        if unknown:
+            raise DomainError(
+                ErrorCode.INVALID_REQUEST,
+                f"unknown API model field(s) for `{descriptor.id}`: {', '.join(unknown)}",
+            )
+        stored: dict[str, Any] = {}
+        for key in api.params:
+            schema = descriptor.manifest.params.get(key) or {}
+            if key in config and config[key] is not None:
+                stored[key] = validate_param_value(key, schema, config[key])
+            elif "default" in schema:
+                stored[key] = schema["default"]
+        for key in api.required:
+            value = stored.get(key)
+            if value is None or (isinstance(value, str) and not value.strip()):
+                raise DomainError(
+                    ErrorCode.INVALID_REQUEST,
+                    f"API model field `{key}` is required and must not be empty",
+                )
+        chosen = (model_id or "").strip()
+        hint = stored.get(api.id_from) if api.id_from else None
+        if not chosen and isinstance(hint, str) and hint.strip():
+            chosen = suggest_model_id(hint)
+        if not chosen:
+            raise DomainError(ErrorCode.INVALID_REQUEST, "model_id is required for an API model")
+        self.model_dir(descriptor.id, chosen)
+        self._check_new_model_id(descriptor, chosen)
+        display = (name or "").strip() or None
+        if display is None and isinstance(hint, str) and hint.strip():
+            display = hint.strip()
+        source_url = None
+        if api.url_param:
+            raw_url = stored.get(api.url_param)
+            if isinstance(raw_url, str) and raw_url.strip():
+                source_url = raw_url.strip()
+        spec = self.register_installed(
+            descriptor,
+            chosen,
+            name=display or chosen,
+            source="api",
+            files=[],
+            source_url=source_url,
+            config=stored,
+        )
+        self._set_state(descriptor.id, spec.id, "installed", 0, 0)
+        return self.model_status(descriptor, spec)
 
     # ---- download with resume ----
     def _lock(self, key: tuple[str, str]) -> asyncio.Lock:

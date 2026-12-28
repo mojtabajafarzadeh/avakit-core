@@ -4,15 +4,16 @@ from pathlib import Path
 import pytest
 
 from avakit.domain.engine import (
+    ApiModelConfig,
     EngineDescriptor,
     EngineManifest,
     redact_secret_params,
     validate_param_value,
 )
-from avakit.domain.errors import InvalidRequestError
+from avakit.domain.errors import InvalidModelError, InvalidRequestError
 
 
-def _manifest(params):
+def _manifest(params, **extra):
     return EngineManifest.from_dict(
         {
             "protocol": 1,
@@ -21,6 +22,7 @@ def _manifest(params):
             "kind": "summarize",
             "exec": "engine-t",
             "params": params,
+            **extra,
         }
     )
 
@@ -65,6 +67,41 @@ def test_redact_secret_params_masks_only_secret_values():
     assert redact_secret_params(d, {}) == {}
 
 
+def test_api_model_manifest_config_is_parsed_and_validated():
+    params = {
+        "base_url": {"type": "string", "default": "http://127.0.0.1:11434/v1"},
+        "model_name": {"type": "string", "default": ""},
+        "api_key": {"type": "string", "default": "", "secret": True},
+    }
+    m = _manifest(
+        params,
+        api_model={
+            "params": ["base_url", "model_name", "api_key"],
+            "required": ["base_url", "model_name"],
+            "id_from": "model_name",
+            "url_param": "base_url",
+        },
+    )
+    assert m.api_model == ApiModelConfig(
+        params=("base_url", "model_name", "api_key"),
+        required=("base_url", "model_name"),
+        id_from="model_name",
+        url_param="base_url",
+    )
+    assert m.api_model.to_dict()["params"] == ["base_url", "model_name", "api_key"]
+    for bad in (
+        {"params": []},
+        {"params": ["missing"]},
+        {"params": ["base_url", "base_url"]},
+        {"params": ["base_url"], "required": ["model_name"]},
+        {"params": ["base_url"], "id_from": "model_name"},
+        {"params": ["base_url"], "url_param": "model_name"},
+        {"params": "base_url"},
+    ):
+        with pytest.raises(InvalidModelError):
+            _manifest(params, api_model=bad)
+
+
 def test_summarize_manifests_declare_params():
     import json
 
@@ -75,6 +112,11 @@ def test_summarize_manifests_declare_params():
     assert llm_api.kind == "summarize"
     assert llm_api.params["api_key"]["secret"] is True
     assert llm_api.params["system_prompt"]["multiline"] is True
+    assert llm_api.api_model is not None
+    assert llm_api.api_model.params == ("base_url", "model_name", "api_key")
+    assert llm_api.api_model.required == ("base_url", "model_name")
+    assert llm_api.api_model.id_from == "model_name"
+    assert llm_api.api_model.url_param == "base_url"
     assert "text" in llm_api.accept_types()
     llama = EngineManifest.from_dict(
         json.loads((core_root / "engines" / "llama" / "engine.json").read_text("utf-8"))

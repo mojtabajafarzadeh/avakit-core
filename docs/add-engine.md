@@ -57,6 +57,16 @@ my-engine/
   - **فایل ZIP:** `POST /api/models/install-zip` (`{"engine_id","model_id?","source_path"}`) یا `POST /api/models/install-zip-upload` (multipart: `file`, `engine_id`, `model_id?`) یک zip از محتویات پوشه مدل (در ریشه یا زیر یک پوشه بالایی) را در `<models>/<engine>/<model_id>/` باز می‌کند و با sha256 ثبت می‌کند. `model.json` اختیاری در ریشه مدل می‌تواند `{"id","name","engine","license","commercial_use"}` داشته باشد.
   - مدل ثبت‌شده در جدول `installed_models` (migration 4) ذخیره می‌شود، در `/api/models` و `/api/engines` دیده می‌شود و در jobها با `model_id` قابل استفاده است؛ `DELETE /api/models/{engine_id}/{model_id}` فقط همین مدل‌های سفارشی را حذف می‌کند. برای HF، نوع استفاده (`commercial_use`) از روی لایسنس کارت مدل حدس زده می‌شود (لایسنس ناشناخته → `null` = نامشخص) و با `PATCH /api/models/{engine_id}/{model_id}` (`{"commercial_use": true|false|null, "license": "..."}`) برای مدل سفارشی قابل تنظیم است؛ مدل‌های manifest نوع استفاده را از فیلد `commercial_use` همان manifest می‌گیرند.
 - مدل‌های manifest هم می‌توانند به صورت **model pack** (فایل zip) از صفحه `/models` نصب شوند: `POST /api/models/{engine_id}/{model_id}/import-zip` با `{"source_path": "..."}` یا `import-zip-upload` با آپلود فایل. فایل‌های manifest مدل باید در ریشه zip یا زیر دقیقاً یک پوشه باشند؛ هر فایل با `size`/`sha256` بررسی می‌شود.
+- **مدل‌های API (بدون فایل):** اگر هسته در manifest خود بلوک اختیاری `api_model` را اعلام کند، کاربر می‌تواند از تب «از API» در کارت «افزودن مدل» صفحه `/models` مدلی را که روی یک API در دسترس است به‌عنوان مدل سفارشی همان هسته تعریف کند:
+  ```json
+  "api_model": {
+    "params": ["base_url", "model_name", "api_key"],
+    "required": ["base_url", "model_name"],
+    "id_from": "model_name",
+    "url_param": "base_url"
+  }
+  ```
+  `params` نام پارامترهای موجود در `manifest.params` است که یک مدل API را توصیف می‌کنند (UI فرم افزودن مدل را از روی schema همان پارامترها می‌سازد)؛ `required` فیلدهای الزامی غیرخالی است؛ `id_from` (اختیاری) برای پیشنهاد `model_id` از یکی از فیلدها و `url_param` (اختیاری) برای نمایش آدرس به‌عنوان منبع مدل استفاده می‌شود. مقادیر با `POST /api/models/install-api` (`{"engine_id","model_id?","name?","config":{...}}`) اعتبارسنجی و در `installed_models.config_json` (migration 6، `source: "api"`) ذخیره می‌شوند؛ مقادیر `secret: true` در پاسخ‌های API با `***` ماسک می‌شوند. مدل API بلافاصله `complete`/`installed` است و مثل مدل‌های دیگر در `/api/models`، `/api/engines` و انتخابگر مدل صفحه‌ها دیده می‌شود. هنگام اجرای job با آن مدل، مقادیر `config` روی params نهایی (manifest ← ذخیره‌شده ← درخواست) اعمال می‌شوند تا endpoint/نام مدل/کلید همان مدل استفاده شود؛ اگر manifest هیچ مدل پیش‌فرضی نداشته باشد، اولین مدل API مدل پیش‌فرض هسته می‌شود. هسته فقط باید این مقادیر را از `params` در `load`/`start` بخواند (نمونه: `engines/llm-api`) و نیازی به تغییر کد host/UI برای هسته‌های جدید نیست.
 
 ## ۲. پیاده‌سازی پروسه
 
@@ -124,7 +134,7 @@ engine-conformance --manifest path/to/my-engine/engine.json
 
 1. پوشه هسته را در `~/.local/share/avakit/engines/<id>/` (یا `$XDG_DATA_HOME/avakit/engines/<id>/`) کپی کنید.
 2. در UI، فهرست هسته‌ها را باز کنید (Registry هنگام start یا با «Scan» پوشه را می‌خواند). هسته بدون rebuild برنامه ظاهر می‌شود.
-3. مدل‌ها را از طریق `/models` نصب کنید: لینک هاگینگ‌فیس یا فایل ZIP در کارت «افزودن مدل» (مدل سفارشی برای هر هسته، بدون نیاز به manifest)، یا دکمه دانلود مدل‌های manifest (URL/sha256/size)، یا import از مسیر محلی/آپلود فایل. اگر manifest `url` ندارد، فایل‌ها را داخل پوشه هسته قرار دهید.
+3. مدل‌ها را از طریق `/models` نصب یا تعریف کنید: لینک هاگینگ‌فیس، فایل ZIP، فایل مدل محلی (GGUF) یا مدل API (در صورت داشتن `api_model` در manifest) در کارت «افزودن مدل» (مدل سفارشی برای هر هسته، بدون نیاز به manifest)، یا دکمه دانلود مدل‌های manifest (URL/sha256/size)، یا import از مسیر محلی/آپلود فایل. اگر manifest `url` ندارد، فایل‌ها را داخل پوشه هسته قرار دهید.
 4. در صفحه بخش مربوطه، هسته و مدل را انتخاب و execute کنید.
 
 ## ۵. چک‌لیست افزودن هسته دوم STT (مثال مشخص: `tinyasr-2`)

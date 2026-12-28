@@ -116,7 +116,11 @@ async def artifact_targets(artifact_id: str, request: Request):
 
     art = state.artifacts.get(artifact_id)
     targets = [
-        {"id": d.id, "kind": d.manifest.kind, "default_model": d.manifest.default_model_id()}
+        {
+            "id": d.id,
+            "kind": d.manifest.kind,
+            "default_model": state.models.default_model_id(d),
+        }
         for d in state.engines.list()
         if artifact_accepts_target(d, art)
     ]

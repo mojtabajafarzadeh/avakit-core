@@ -22,6 +22,23 @@ pub struct EngineManifest {
     pub models: Vec<EngineModel>,
     #[serde(default)]
     pub params: std::collections::BTreeMap<String, EngineParam>,
+    /// Optional declarative support for user-defined API models (no files on disk).
+    #[serde(default)]
+    pub api_model: Option<ApiModelConfig>,
+}
+
+/// Declarative support for user-defined API models: the listed manifest params configure one
+/// model (for example `base_url`, `model_name`, `api_key`), stored per model and merged into the
+/// job params when that model is selected.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ApiModelConfig {
+    pub params: Vec<String>,
+    #[serde(default)]
+    pub required: Vec<String>,
+    #[serde(default)]
+    pub id_from: Option<String>,
+    #[serde(default)]
+    pub url_param: Option<String>,
 }
 
 /// One model entry in a manifest.
@@ -202,6 +219,48 @@ impl EngineManifest {
                 return Err(ManifestError::Invalid(format!(
                     "enum param `{name}` has no options"
                 )));
+            }
+        }
+        if let Some(api) = &self.api_model {
+            if api.params.is_empty() {
+                return Err(ManifestError::Invalid(
+                    "api_model.params must not be empty".into(),
+                ));
+            }
+            for name in &api.params {
+                if !self.params.contains_key(name) {
+                    return Err(ManifestError::Invalid(format!(
+                        "api_model refers to unknown param `{name}`"
+                    )));
+                }
+            }
+            for (i, name) in api.params.iter().enumerate() {
+                if api.params[..i].contains(name) {
+                    return Err(ManifestError::Invalid(format!(
+                        "api_model.params contains duplicate `{name}`"
+                    )));
+                }
+            }
+            for name in &api.required {
+                if !api.params.contains(name) {
+                    return Err(ManifestError::Invalid(format!(
+                        "api_model.required refers to `{name}`, which is not in api_model.params"
+                    )));
+                }
+            }
+            if let Some(name) = &api.id_from {
+                if !api.params.contains(name) {
+                    return Err(ManifestError::Invalid(format!(
+                        "api_model.id_from `{name}` is not in api_model.params"
+                    )));
+                }
+            }
+            if let Some(name) = &api.url_param {
+                if !api.params.contains(name) {
+                    return Err(ManifestError::Invalid(format!(
+                        "api_model.url_param `{name}` is not in api_model.params"
+                    )));
+                }
             }
         }
         Ok(())

@@ -20,7 +20,8 @@ pub mod message;
 pub use error::{ErrorCode, ProtocolError};
 pub use frame::{Frame, FrameError, MAX_HEADER_BYTES, MAX_PAYLOAD_BYTES, read_frame, write_frame};
 pub use manifest::{
-    EngineManifest, EngineModel, EngineParam, ManifestError, ModelFile, ParamChoicesFrom, ParamType,
+    ApiModelConfig, EngineManifest, EngineModel, EngineParam, ManifestError, ModelFile,
+    ParamChoicesFrom, ParamType,
 };
 pub use message::{Message, WireMessage};
 

@@ -9,6 +9,12 @@
   "streaming": false,
   "languages": ["fa", "en"],
   "models": [],
+  "api_model": {
+    "params": ["base_url", "model_name", "api_key"],
+    "required": ["base_url", "model_name"],
+    "id_from": "model_name",
+    "url_param": "base_url"
+  },
   "params": {
     "base_url": {
       "type": "string",
@@ -20,7 +26,7 @@
       "type": "string",
       "default": "",
       "label": "نام مدل",
-      "description": "نام مدل روی سرور محلی یا API؛ مثلاً qwen2.5:1.5b در Ollama یا gpt-4o-mini"
+      "description": "نام مدل روی سرور محلی یا API؛ مثلاً qwen2.5:1.5b در Ollama یا gpt-4o-mini. می‌توانید آن را به‌عنوان یک مدل API در صفحه مدل‌ها ثبت کنید."
     },
     "api_key": {
       "type": "string",

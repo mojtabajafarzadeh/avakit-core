@@ -9,7 +9,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
-SCHEMA_VERSION = 5  # latest entry in _MIGRATIONS
+SCHEMA_VERSION = 6  # latest entry in _MIGRATIONS
 
 _MIGRATIONS: dict[int, list[str]] = {
     1: [
@@ -91,6 +91,11 @@ _MIGRATIONS: dict[int, list[str]] = {
           updated_at INTEGER NOT NULL
         )
         """,
+    ],
+    6: [
+        # API-defined model configuration (manifest `api_model.params` values, e.g. base_url /
+        # model_name / api_key) stored on the custom model row.
+        "ALTER TABLE installed_models ADD COLUMN config_json TEXT",
     ],
 }
 

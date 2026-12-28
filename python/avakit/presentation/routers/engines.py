@@ -14,6 +14,7 @@ router = APIRouter(prefix="/api", tags=["engines"])
 def _engine_dict(state: AppState, d: Any) -> dict[str, Any]:
     """Manifest-driven engine descriptor with the merged model list (manifest + installed)."""
     out = d.to_dict()
+    out["default_model"] = state.models.default_model_id(d)
     out["models"] = [
         {
             "id": m.id,

@@ -91,6 +91,13 @@ class InstallLocalModelRequest(BaseModel):
     name: str | None = None
 
 
+class InstallApiModelRequest(BaseModel):
+    engine_id: str = Field(min_length=1)
+    model_id: str | None = None
+    name: str | None = None
+    config: dict[str, Any] = Field(default_factory=dict)
+
+
 class UpdateModelRequest(BaseModel):
     """Editable usage metadata of a custom installed model (only provided fields change)."""
 

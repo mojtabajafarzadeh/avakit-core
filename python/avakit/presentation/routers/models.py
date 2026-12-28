@@ -15,6 +15,7 @@ from ..schemas import (
     HfPreviewRequest,
     ImportModelPackRequest,
     ImportModelRequest,
+    InstallApiModelRequest,
     InstallLocalModelRequest,
     InstallZipModelRequest,
     StartDownloadRequest,
@@ -369,9 +370,24 @@ async def install_local_model_upload(
     return await asyncio.to_thread(_status_dict, state, desc, status)
 
 
+@router.post("/models/install-api")
+async def install_api_model(req: InstallApiModelRequest, request: Request):
+    """Define a model available through an API for an engine that declares `api_model`."""
+    state: AppState = request.app.state.avakit
+    desc = state.engines.get(req.engine_id)
+    status = await asyncio.to_thread(
+        state.models.install_api_model,
+        desc,
+        req.model_id,
+        req.config,
+        name=req.name,
+    )
+    return await asyncio.to_thread(_status_dict, state, desc, status)
+
+
 @router.delete("/models/{engine_id}/{model_id}")
 async def delete_installed_model(engine_id: str, model_id: str, request: Request):
-    """Remove a model installed from Hugging Face or a zip (files + registry entry)."""
+    """Remove a custom model (installed or API-defined): files, registry row and state."""
     state: AppState = request.app.state.avakit
     desc = state.engines.get(engine_id)
     await asyncio.to_thread(state.models.delete_installed_model, desc, model_id)
