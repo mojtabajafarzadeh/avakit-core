@@ -1,0 +1,17 @@
+[package]
+name = "engine-tinytranslate"
+description = "Translate engine: tinytranslate (pinned from dkaraush/tinytranslate commit 7a5531ca)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "engine-tinytranslate"
+path = "src/main.rs"
+
+[dependencies]
+engine-protocol = { path = "../../crates/engine-protocol" }
+engine-sdk = { path = "../../crates/engine-sdk" }
+serde_json = "1"
+tinytranslate = { git = "https://github.com/dkaraush/tinytranslate", rev = "7a5531ca12c0712394664dd7dc9f94d888c9a6c5" }

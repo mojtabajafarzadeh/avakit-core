@@ -19,7 +19,7 @@ from typing import Any
 
 from ..domain.errors import DomainError, ErrorCode
 
-VALID_KINDS = ("stt", "tts", "denoise", "ocr", "summarize")
+VALID_KINDS = ("stt", "tts", "denoise", "ocr", "summarize", "translate")
 PIPELINE_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 NAME_MAX = 120
 

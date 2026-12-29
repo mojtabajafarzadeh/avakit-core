@@ -12,6 +12,7 @@ members = [
     "engines/bina",
     "engines/llm-api",
     "engines/llama",
+    "engines/tinytranslate",
     "tools/engine-conformance",
 ]
 

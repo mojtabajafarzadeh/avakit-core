@@ -10,7 +10,7 @@ from typing import Any
 from .errors import InvalidModelError, InvalidRequestError
 
 ENGINE_ID_RE = re.compile(r"^[a-z0-9-]+$")
-VALID_KINDS = ("stt", "tts", "denoise", "ocr", "summarize")
+VALID_KINDS = ("stt", "tts", "denoise", "ocr", "summarize", "translate")
 VALID_ACCEPTS = ("audio", "text", "image", "pdf")
 VALID_PARAM_TYPES = ("integer", "number", "string", "boolean", "enum")
 # Upper bound for string parameter values stored as engine defaults (long prompts are allowed).
@@ -159,10 +159,46 @@ class ApiModelConfig:
 
 
 @dataclass(frozen=True)
+class ModelAddon:
+    """One downloadable add-on group stored inside the base model directory."""
+
+    id: str
+    name: str
+    files: tuple[ModelFile, ...] = ()
+
+    @classmethod
+    def from_dict(cls, d: Any) -> "ModelAddon":
+        if not isinstance(d, dict):
+            raise InvalidModelError("model addon entry must be an object")
+        aid = d.get("id")
+        if not isinstance(aid, str) or not ENGINE_ID_RE.match(aid):
+            raise InvalidModelError(f"invalid model addon id: {aid!r}")
+        name = d.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise InvalidModelError(f"model addon `{aid}` needs a non-empty name")
+        raw_files = d.get("files")
+        if not isinstance(raw_files, list) or not raw_files:
+            raise InvalidModelError(f"model addon `{aid}` must declare files")
+        return cls(
+            id=aid,
+            name=name.strip(),
+            files=tuple(ModelFile.from_dict(f) for f in raw_files),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "files": [f.to_dict() for f in self.files],
+        }
+
+
+@dataclass(frozen=True)
 class ModelSpec:
     id: str
     default: bool = False
     files: tuple[ModelFile, ...] = ()
+    addons: tuple[ModelAddon, ...] = ()
     license: str | None = None
     commercial_use: bool | None = None
     name: str | None = None
@@ -192,10 +228,35 @@ class ModelSpec:
         files = d.get("files") or []
         if not isinstance(files, list):
             raise InvalidModelError(f"model {mid}: files must be a list")
+        parsed_files = tuple(ModelFile.from_dict(f) for f in files)
+        base_names = {f.name for f in parsed_files}
+        raw_addons = d.get("addons") or []
+        if not isinstance(raw_addons, list):
+            raise InvalidModelError(f"model {mid}: addons must be a list")
+        addons: list[ModelAddon] = []
+        addon_ids: set[str] = set()
+        addon_files: set[str] = set()
+        for raw_addon in raw_addons:
+            addon = ModelAddon.from_dict(raw_addon)
+            if addon.id in addon_ids:
+                raise InvalidModelError(f"model {mid}: duplicate addon id `{addon.id}`")
+            addon_ids.add(addon.id)
+            for f in addon.files:
+                if f.name in base_names:
+                    raise InvalidModelError(
+                        f"model {mid}: addon `{addon.id}` file `{f.name}` collides with a model file"
+                    )
+                if f.name in addon_files:
+                    raise InvalidModelError(
+                        f"model {mid}: addon file `{f.name}` is declared more than once"
+                    )
+                addon_files.add(f.name)
+            addons.append(addon)
         return cls(
             id=mid,
             default=bool(d.get("default", False)),
-            files=tuple(ModelFile.from_dict(f) for f in files),
+            files=parsed_files,
+            addons=tuple(addons),
             license=d.get("license"),
             commercial_use=d.get("commercial_use"),
             name=d.get("name"),
@@ -269,6 +330,24 @@ class EngineManifest:
                 raise InvalidModelError(f"invalid param schema for `{name}`")
             if schema.get("type") == "enum" and not schema.get("options"):
                 raise InvalidModelError(f"enum param `{name}` has no options")
+            labels = schema.get("option_labels")
+            if labels is not None:
+                if schema.get("type") != "enum":
+                    raise InvalidModelError(
+                        f"param `{name}` has option_labels but is not an enum"
+                    )
+                if not isinstance(labels, dict) or not all(
+                    isinstance(k, str) and isinstance(v, str) for k, v in labels.items()
+                ):
+                    raise InvalidModelError(
+                        f"param `{name}` option_labels must map option strings to labels"
+                    )
+                options = {str(o) for o in (schema.get("options") or [])}
+                for key in labels:
+                    if key not in options:
+                        raise InvalidModelError(
+                            f"param `{name}` option_labels key `{key}` is not an option"
+                        )
         api_model = None
         raw_api = d.get("api_model")
         if raw_api is not None:
@@ -375,8 +454,28 @@ class EngineDescriptor:
                             "url": f.url,
                             "sha256": f.sha256,
                             "size": f.size,
+                            "git_sha1": f.git_sha1,
+                            "uncompressed_size": f.uncompressed_size,
                         }
                         for f in mod.files
+                    ],
+                    "addons": [
+                        {
+                            "id": addon.id,
+                            "name": addon.name,
+                            "files": [
+                                {
+                                    "name": f.name,
+                                    "url": f.url,
+                                    "sha256": f.sha256,
+                                    "size": f.size,
+                                    "git_sha1": f.git_sha1,
+                                    "uncompressed_size": f.uncompressed_size,
+                                }
+                                for f in addon.files
+                            ],
+                        }
+                        for addon in mod.addons
                     ],
                 }
                 for mod in m.models

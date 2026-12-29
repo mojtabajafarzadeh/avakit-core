@@ -9,7 +9,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
-SCHEMA_VERSION = 6  # latest entry in _MIGRATIONS
+SCHEMA_VERSION = 7  # latest entry in _MIGRATIONS
 
 _MIGRATIONS: dict[int, list[str]] = {
     1: [
@@ -96,6 +96,23 @@ _MIGRATIONS: dict[int, list[str]] = {
         # API-defined model configuration (manifest `api_model.params` values, e.g. base_url /
         # model_name / api_key) stored on the custom model row.
         "ALTER TABLE installed_models ADD COLUMN config_json TEXT",
+    ],
+    7: [
+        # Download state for manifest model add-ons (for example language packs stored in the
+        # base model directory).
+        """
+        CREATE TABLE IF NOT EXISTS model_addon_state(
+          engine_id TEXT NOT NULL,
+          model_id TEXT NOT NULL,
+          addon_id TEXT NOT NULL,
+          state TEXT NOT NULL DEFAULT 'idle',
+          total_bytes INTEGER,
+          downloaded_bytes INTEGER,
+          error TEXT,
+          updated_at INTEGER,
+          PRIMARY KEY (engine_id, model_id, addon_id)
+        )
+        """,
     ],
 }
 

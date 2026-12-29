@@ -22,7 +22,7 @@ import urllib.request
 import wave
 from pathlib import Path
 
-EXPECTED_ENGINES = {"echo", "tinyasr", "pokka", "dpdfnet", "bina", "llm-api", "llama"}
+EXPECTED_ENGINES = {"echo", "tinyasr", "pokka", "dpdfnet", "bina", "llm-api", "llama", "tinytranslate"}
 TOKEN = "release-smoke-token"
 
 

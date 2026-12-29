@@ -38,6 +38,7 @@ import httpx
 from ..domain.engine import (
     EngineDescriptor,
     EngineManifest,
+    ModelAddon,
     ModelFile,
     ModelSpec,
     is_safe_relative_name,
@@ -114,6 +115,46 @@ class FileStatus:
 
 
 @dataclass
+class AddonStatus:
+    id: str
+    name: str
+    installed: bool
+    complete: bool
+    total_bytes: int
+    problem: str | None
+    state: dict[str, Any]
+    active: bool
+    files: list[FileStatus] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "installed": self.installed,
+            "complete": self.complete,
+            "total_bytes": self.total_bytes,
+            "problem": self.problem,
+            "state": self.state,
+            "active": self.active,
+            "files": [
+                {
+                    "name": f.name,
+                    "present": f.present,
+                    "verified": f.verified,
+                    "size": f.size,
+                    "expected_size": f.expected_size,
+                    "expected_sha256": f.expected_sha256,
+                    "sha256": f.sha256,
+                    "gz": f.gz,
+                    "partial_bytes": f.partial_bytes,
+                    "problem": f.problem,
+                }
+                for f in self.files
+            ],
+        }
+
+
+@dataclass
 class ModelStatus:
     engine_id: str
     model_id: str
@@ -125,6 +166,7 @@ class ModelStatus:
     commercial_use: bool | None
     dir: str
     files: list[FileStatus] = field(default_factory=list)
+    addons: list[AddonStatus] = field(default_factory=list)
     problem: str | None = None
     source: str = "manifest"
     source_url: str | None = None
@@ -169,6 +211,7 @@ class ModelStatus:
                 }
                 for f in self.files
             ],
+            "addons": [a.to_dict() for a in self.addons],
         }
 
 
@@ -392,7 +435,9 @@ class ModelManager:
         self.models_dir = Path(models_dir)
         self.hf_endpoint = (hf_endpoint or DEFAULT_HF_ENDPOINT).rstrip("/")
         self._locks: dict[tuple[str, str], asyncio.Lock] = {}
+        self._addon_locks: dict[tuple[str, str, str], asyncio.Lock] = {}
         self._active: set[tuple[str, str]] = set()
+        self._active_addons: set[tuple[str, str, str]] = set()
         self.download_attempts = DEFAULT_DOWNLOAD_ATTEMPTS
         self.retry_delay = DEFAULT_RETRY_DELAY_S
         # Verification cache keyed by file path: (size, mtime_ns, spec hashes/size)
@@ -519,6 +564,35 @@ class ModelManager:
             problem=problem,
         )
 
+    def _addon_status(
+        self, engine_id: str, model_id: str, addon: ModelAddon
+    ) -> AddonStatus:
+        files = [self._file_status(engine_id, model_id, f) for f in addon.files]
+        installed = bool(files) and all(f.present for f in files)
+        complete = bool(files) and all(f.present and f.verified for f in files)
+        problems = [f"{f.name}: {f.problem}" for f in files if f.problem]
+        problem = "; ".join(problems) if problems else None
+        if not files:
+            problem = "addon declares no files"
+        state = self.addon_state_for(
+            engine_id,
+            model_id,
+            addon.id,
+            complete=complete,
+            total_bytes=sum(f.expected_size or 0 for f in files),
+        )
+        return AddonStatus(
+            id=addon.id,
+            name=addon.name,
+            installed=installed,
+            complete=complete,
+            total_bytes=sum(f.expected_size or 0 for f in files),
+            problem=problem,
+            state=state,
+            active=(engine_id, model_id, addon.id) in self._active_addons,
+            files=files,
+        )
+
     def model_status(self, descriptor: EngineDescriptor, model: ModelSpec) -> ModelStatus:
         eid = descriptor.id
         if model.source == "api":
@@ -535,6 +609,7 @@ class ModelManager:
                 commercial_use=model.commercial_use,
                 dir=str(self.model_dir(eid, model.id)),
                 files=[],
+                addons=[],
                 problem=None,
                 source=model.source,
                 source_url=model.source_url,
@@ -559,6 +634,7 @@ class ModelManager:
             commercial_use=model.commercial_use,
             dir=str(self.model_dir(eid, model.id)),
             files=files,
+            addons=[self._addon_status(eid, model.id, a) for a in model.addons],
             problem=problem,
             source=model.source,
             source_url=model.source_url,
@@ -702,6 +778,10 @@ class ModelManager:
                 "DELETE FROM model_state WHERE engine_id=? AND model_id=?",
                 (engine_id, model_id),
             )
+            self.db.conn.execute(
+                "DELETE FROM model_addon_state WHERE engine_id=? AND model_id=?",
+                (engine_id, model_id),
+            )
 
     def delete_installed_model(self, descriptor: EngineDescriptor, model_id: str) -> None:
         """Remove a custom installed model: its files on disk, its registry row and its state."""
@@ -794,6 +874,20 @@ class ModelManager:
                 return mod, False
         return None, False
 
+    def find_addon(
+        self, descriptor: EngineDescriptor, model_id: str | None, addon_id: str
+    ) -> tuple[ModelSpec, ModelAddon]:
+        spec, _ = self.find_model(descriptor, model_id)
+        if spec is None:
+            raise DomainError(ErrorCode.INVALID_MODEL, f"unknown model `{model_id}`")
+        addon = next((a for a in spec.addons if a.id == addon_id), None)
+        if addon is None:
+            raise DomainError(
+                ErrorCode.INVALID_MODEL,
+                f"model `{spec.id}` has no addon `{addon_id}`",
+            )
+        return spec, addon
+
     def default_model_dir(self, descriptor: EngineDescriptor, model_id: str | None) -> str | None:
         """Storage directory for a model when one is declared in the manifest."""
         spec, _ = self.find_model(descriptor, model_id)
@@ -864,6 +958,76 @@ class ModelManager:
 
     def is_active(self, engine_id: str, model_id: str) -> bool:
         return (engine_id, model_id) in self._active
+
+    def _set_addon_state(
+        self,
+        engine_id: str,
+        model_id: str,
+        addon_id: str,
+        state: str,
+        total: int | None = None,
+        downloaded: int | None = None,
+        error: str | None = None,
+    ) -> None:
+        with self.db.lock, self.db.conn:
+            self.db.conn.execute(
+                "INSERT INTO model_addon_state(engine_id, model_id, addon_id, state, "
+                "total_bytes, downloaded_bytes, error, updated_at) VALUES (?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(engine_id, model_id, addon_id) DO UPDATE SET "
+                "state=excluded.state, total_bytes=excluded.total_bytes, "
+                "downloaded_bytes=excluded.downloaded_bytes, error=excluded.error, "
+                "updated_at=excluded.updated_at",
+                (
+                    engine_id,
+                    model_id,
+                    addon_id,
+                    state,
+                    total,
+                    downloaded,
+                    error,
+                    int(time.time()),
+                ),
+            )
+
+    def get_addon_state(self, engine_id: str, model_id: str, addon_id: str) -> dict[str, Any]:
+        with self.db.lock:
+            row = self.db.conn.execute(
+                "SELECT * FROM model_addon_state WHERE engine_id=? AND model_id=? AND addon_id=?",
+                (engine_id, model_id, addon_id),
+            ).fetchone()
+        if row is None:
+            return {"state": "idle", "total_bytes": None, "downloaded_bytes": None, "error": None}
+        d = dict(row)
+        if d.get("state") in ("downloading", "queued") and (
+            engine_id,
+            model_id,
+            addon_id,
+        ) not in self._active_addons:
+            d["state"] = "idle"
+        return d
+
+    def addon_state_for(
+        self,
+        engine_id: str,
+        model_id: str,
+        addon_id: str,
+        *,
+        complete: bool,
+        total_bytes: int,
+    ) -> dict[str, Any]:
+        d = self.get_addon_state(engine_id, model_id, addon_id)
+        if complete and d.get("state") != "installed":
+            d = {
+                **d,
+                "state": "installed",
+                "total_bytes": total_bytes,
+                "downloaded_bytes": total_bytes,
+                "error": None,
+            }
+        return d
+
+    def is_addon_active(self, engine_id: str, model_id: str, addon_id: str) -> bool:
+        return (engine_id, model_id, addon_id) in self._active_addons
 
     # ---- import from a local file ----
     def import_file(
@@ -1476,6 +1640,11 @@ class ModelManager:
             self._locks[key] = asyncio.Lock()
         return self._locks[key]
 
+    def _addon_lock(self, key: tuple[str, str, str]) -> asyncio.Lock:
+        if key not in self._addon_locks:
+            self._addon_locks[key] = asyncio.Lock()
+        return self._addon_locks[key]
+
     async def download_model(
         self,
         descriptor: EngineDescriptor,
@@ -1555,6 +1724,130 @@ class ModelManager:
         finally:
             self._active.discard(key)
 
+    async def download_addon(
+        self,
+        descriptor: EngineDescriptor,
+        model_id: str | None,
+        addon_id: str,
+        *,
+        client: httpx.AsyncClient | None = None,
+        timeout: float = 60.0,
+    ) -> AddonStatus:
+        """Download all files of one manifest add-on into its base model directory."""
+        spec, addon = self.find_addon(descriptor, model_id, addon_id)
+        if not addon.files:
+            raise DomainError(ErrorCode.INVALID_MODEL, f"addon `{addon.id}` declares no files")
+        key = (descriptor.id, spec.id, addon.id)
+        if key in self._active_addons:
+            raise DomainError(ErrorCode.BUSY, f"addon `{addon.id}` is already being downloaded")
+        self._active_addons.add(key)
+        files = list(addon.files)
+        total = sum(f.size or 0 for f in files)
+        completed_bytes = 0
+        try:
+            async with self._addon_lock(key):
+                own_client = client is None
+                if own_client:
+                    client = httpx.AsyncClient(
+                        follow_redirects=True,
+                        headers={"User-Agent": USER_AGENT},
+                        timeout=httpx.Timeout(timeout, connect=15.0),
+                    )
+                try:
+                    for fspec in files:
+                        base = completed_bytes
+                        on_progress = self._addon_progress_reporter(
+                            descriptor.id, spec.id, addon.id, total, base
+                        )
+                        self._set_addon_state(
+                            descriptor.id, spec.id, addon.id, "downloading", total, base
+                        )
+                        size = await self._download_one(
+                            descriptor.id,
+                            spec.id,
+                            fspec,
+                            client,
+                            on_progress=on_progress,
+                        )
+                        completed_bytes += fspec.size if fspec.size is not None else size
+                        self._set_addon_state(
+                            descriptor.id,
+                            spec.id,
+                            addon.id,
+                            "downloading",
+                            total,
+                            completed_bytes,
+                        )
+                except DomainError as e:
+                    self._set_addon_state(
+                        descriptor.id,
+                        spec.id,
+                        addon.id,
+                        "error",
+                        total,
+                        self._bytes_on_disk(descriptor.id, spec.id, files),
+                        error=e.message,
+                    )
+                    raise
+                finally:
+                    if own_client:
+                        await client.aclose()
+                status = await asyncio.to_thread(
+                    self._addon_status, descriptor.id, spec.id, addon
+                )
+                if status.complete:
+                    self._set_addon_state(
+                        descriptor.id, spec.id, addon.id, "installed", total, total
+                    )
+                elif status.problem:
+                    self._set_addon_state(
+                        descriptor.id,
+                        spec.id,
+                        addon.id,
+                        "error",
+                        total,
+                        completed_bytes,
+                        error=status.problem,
+                    )
+                else:
+                    self._set_addon_state(
+                        descriptor.id, spec.id, addon.id, "partial", total, completed_bytes
+                    )
+                return await asyncio.to_thread(
+                    self._addon_status, descriptor.id, spec.id, addon
+                )
+        finally:
+            self._active_addons.discard(key)
+
+    def remove_addon(
+        self, descriptor: EngineDescriptor, model_id: str, addon_id: str
+    ) -> AddonStatus:
+        """Remove an add-on's files and state from the base model directory."""
+        spec, addon = self.find_addon(descriptor, model_id, addon_id)
+        key = (descriptor.id, spec.id, addon.id)
+        if key in self._active_addons:
+            raise DomainError(
+                ErrorCode.BUSY, f"addon `{addon.id}` is being downloaded"
+            )
+        for fspec in addon.files:
+            target = self.file_path(descriptor.id, spec.id, fspec.name)
+            part = self._part_path(target)
+            try:
+                target.unlink(missing_ok=True)
+                part.unlink(missing_ok=True)
+            except OSError as e:
+                raise DomainError(
+                    ErrorCode.RUNTIME_ERROR,
+                    f"could not remove addon file `{fspec.name}`: {e}",
+                ) from e
+            self._invalidate(target)
+        with self.db.lock, self.db.conn:
+            self.db.conn.execute(
+                "DELETE FROM model_addon_state WHERE engine_id=? AND model_id=? AND addon_id=?",
+                (descriptor.id, spec.id, addon.id),
+            )
+        return self._addon_status(descriptor.id, spec.id, addon)
+
     def _progress_reporter(
         self, engine_id: str, model_id: str, total: int, base_bytes: int
     ) -> Callable[[int], None]:
@@ -1575,6 +1868,36 @@ class ModelManager:
             last["bytes"] = done
             last["time"] = now
             self._set_state(engine_id, model_id, "downloading", total, done)
+
+        return on_progress
+
+    def _addon_progress_reporter(
+        self,
+        engine_id: str,
+        model_id: str,
+        addon_id: str,
+        total: int,
+        base_bytes: int,
+    ) -> Callable[[int], None]:
+        """Throttled writer of `model_addon_state.downloaded_bytes` while a file streams."""
+
+        last = {"bytes": base_bytes, "time": time.monotonic()}
+
+        def on_progress(file_bytes: int) -> None:
+            done = base_bytes + file_bytes
+            now = time.monotonic()
+            if done == last["bytes"]:
+                return
+            if (
+                done - last["bytes"] < PROGRESS_MIN_BYTES
+                and now - last["time"] < PROGRESS_MIN_INTERVAL_S
+            ):
+                return
+            last["bytes"] = done
+            last["time"] = now
+            self._set_addon_state(
+                engine_id, model_id, addon_id, "downloading", total, done
+            )
 
         return on_progress
 

@@ -24,8 +24,33 @@ def _engine_dict(state: AppState, d: Any) -> dict[str, Any]:
             "custom": m.custom,
             "source": m.source,
             "files": [
-                {"name": f.name, "url": f.url, "sha256": f.sha256, "size": f.size}
+                {
+                    "name": f.name,
+                    "url": f.url,
+                    "sha256": f.sha256,
+                    "size": f.size,
+                    "git_sha1": f.git_sha1,
+                    "uncompressed_size": f.uncompressed_size,
+                }
                 for f in m.files
+            ],
+            "addons": [
+                {
+                    "id": a.id,
+                    "name": a.name,
+                    "files": [
+                        {
+                            "name": f.name,
+                            "url": f.url,
+                            "sha256": f.sha256,
+                            "size": f.size,
+                            "git_sha1": f.git_sha1,
+                            "uncompressed_size": f.uncompressed_size,
+                        }
+                        for f in a.files
+                    ],
+                }
+                for a in m.addons
             ],
         }
         for m in state.models.models_for(d)

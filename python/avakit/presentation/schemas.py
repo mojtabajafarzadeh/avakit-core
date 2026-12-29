@@ -112,7 +112,7 @@ class EngineDefaultsUpdate(BaseModel):
 
 
 class PipelineStep(BaseModel):
-    kind: Literal["stt", "tts", "denoise", "ocr", "summarize"]
+    kind: Literal["stt", "tts", "denoise", "ocr", "summarize", "translate"]
     engine_id: str | None = None
     model_id: str | None = None
     params: dict[str, Any] = Field(default_factory=dict)

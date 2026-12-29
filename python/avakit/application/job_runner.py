@@ -151,7 +151,7 @@ class AppState:
         self.models = ModelManager(
             self.db, settings.data_dir / "models", hf_endpoint=settings.hf_endpoint
         )
-        self.model_tasks: dict[tuple[str, str], asyncio.Task] = {}
+        self.model_tasks: dict[tuple[str, ...], asyncio.Task] = {}
         self.pipelines = PipelineStore(self.db, self.settings_store)
         self.pipeline_runs: dict[str, dict[str, Any]] = {}
         self.uploads_dir = settings.data_dir / "uploads"
@@ -429,7 +429,7 @@ def _save_artifacts(
             mime="audio/wav",
         )
         created.append(art)
-    elif engine_kind in ("ocr", "stt", "summarize"):
+    elif engine_kind in ("ocr", "stt", "summarize", "translate"):
         text = result.get("text")
         if isinstance(text, str):
             meta = _artifact_meta(job, descriptor, result, ArtifactKind.TEXT)

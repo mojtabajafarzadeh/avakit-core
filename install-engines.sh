@@ -5,7 +5,7 @@
 # (the same rule as python/avakit/infrastructure/paths.py).
 #
 # Usage:
-#   ./install-engines.sh                  # the six real engines
+#   ./install-engines.sh                  # the real engines
 #   ./install-engines.sh tinyasr echo     # only the listed engines
 #
 # The build is offline: the native archives must already be provided (see README "Build"):
@@ -27,10 +27,10 @@ ENGINES_DIR="$DATA_DIR/engines"
 
 ids=("$@")
 if [ ${#ids[@]} -eq 0 ]; then
-  ids=(tinyasr pokka dpdfnet bina llm-api llama)
+  ids=(tinyasr pokka dpdfnet bina llm-api llama tinytranslate)
 fi
 
-pkgs_valid="tinyasr pokka dpdfnet bina llm-api llama echo"
+pkgs_valid="tinyasr pokka dpdfnet bina llm-api llama tinytranslate echo"
 for id in "${ids[@]}"; do
   if [ ! -f "$ROOT/engines/$id/engine.json" ]; then
     echo "unknown engine: $id (valid: $pkgs_valid)" >&2

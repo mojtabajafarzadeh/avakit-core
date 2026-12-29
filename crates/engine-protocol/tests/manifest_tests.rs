@@ -164,3 +164,81 @@ fn rejects_invalid_json_and_enum_without_options() {
         Err(ManifestError::Invalid(_))
     ));
 }
+
+#[test]
+fn parses_translate_kind_option_labels_and_addons() {
+    let s = GOOD
+        .replace("\"kind\": \"stt\"", "\"kind\": \"translate\"")
+        .replace(
+            "\"threads\": {\"type\": \"integer\", \"default\": 4, \"min\": 1, \"max\": 16}",
+            "\"source_lang\": {\"type\": \"enum\", \"options\": [\"fa\", \"en\"], \"option_labels\": {\"fa\": \"فارسی\", \"en\": \"English\"}}",
+        )
+        .replace(
+            "\"license\": \"GPL-3.0-or-later\", \"commercial_use\": true",
+            "\"license\": \"Apache-2.0\", \"commercial_use\": true, \"addons\": [{\"id\": \"fr\", \"name\": \"Français\", \"files\": [{\"name\": \"fr.ttpack\", \"size\": 1}]}]",
+        );
+    let m = EngineManifest::from_json_str(&s).unwrap();
+    assert_eq!(m.kind, "translate");
+    assert_eq!(
+        m.params["source_lang"]
+            .option_labels
+            .as_ref()
+            .unwrap()
+            .get("en")
+            .map(String::as_str),
+        Some("English")
+    );
+    assert_eq!(m.models[0].addons[0].id, "fr");
+    assert_eq!(m.models[0].addons[0].files[0].name, "fr.ttpack");
+}
+
+#[test]
+fn validates_addons_and_option_labels() {
+    let base_model = GOOD.replace(
+        "\"license\": \"GPL-3.0-or-later\", \"commercial_use\": true",
+        "\"license\": \"Apache-2.0\", \"addons\": [{\"id\": \"fr\", \"name\": \"Français\", \"files\": [{\"name\": \"fr.ttpack\"}]}]",
+    );
+    assert!(EngineManifest::from_json_str(&base_model).is_ok());
+
+    let bad_cases = [
+        // addon file collides with a base model file
+        GOOD.replace(
+            "\"license\": \"GPL-3.0-or-later\", \"commercial_use\": true",
+            "\"addons\": [{\"id\": \"fr\", \"name\": \"Français\", \"files\": [{\"name\": \"en-fa.tzf\"}]}]",
+        ),
+        // duplicate addon id
+        GOOD.replace(
+            "\"license\": \"GPL-3.0-or-later\", \"commercial_use\": true",
+            "\"addons\": [{\"id\": \"fr\", \"name\": \"A\", \"files\": [{\"name\": \"fr.ttpack\"}]}, {\"id\": \"fr\", \"name\": \"B\", \"files\": [{\"name\": \"fr2.ttpack\"}]}]",
+        ),
+        // same addon file in two addons
+        GOOD.replace(
+            "\"license\": \"GPL-3.0-or-later\", \"commercial_use\": true",
+            "\"addons\": [{\"id\": \"fr\", \"name\": \"A\", \"files\": [{\"name\": \"x.ttpack\"}]}, {\"id\": \"de\", \"name\": \"B\", \"files\": [{\"name\": \"x.ttpack\"}]}]",
+        ),
+        // empty addon files
+        GOOD.replace(
+            "\"license\": \"GPL-3.0-or-later\", \"commercial_use\": true",
+            "\"addons\": [{\"id\": \"fr\", \"name\": \"A\", \"files\": []}]",
+        ),
+        // option_labels on non-enum
+        GOOD.replace(
+            "\"threads\": {\"type\": \"integer\", \"default\": 4, \"min\": 1, \"max\": 16}",
+            "\"threads\": {\"type\": \"integer\", \"option_labels\": {\"a\": \"A\"}}",
+        ),
+        // option_labels key not in options
+        GOOD.replace(
+            "\"threads\": {\"type\": \"integer\", \"default\": 4, \"min\": 1, \"max\": 16}",
+            "\"mode\": {\"type\": \"enum\", \"options\": [\"a\"], \"option_labels\": {\"b\": \"B\"}}",
+        ),
+    ];
+    for bad in bad_cases {
+        assert!(
+            matches!(
+                EngineManifest::from_json_str(&bad),
+                Err(ManifestError::Invalid(_))
+            ),
+            "expected invalid manifest: {bad}"
+        );
+    }
+}

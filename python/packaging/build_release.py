@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
-ENGINE_IDS = ("echo", "tinyasr", "pokka", "dpdfnet", "bina", "llm-api", "llama")
+ENGINE_IDS = ("echo", "tinyasr", "pokka", "dpdfnet", "bina", "llm-api", "llama", "tinytranslate")
 CHUNK = 1024 * 1024
 VC_RUNTIME_NAMES = (
     "vcruntime140.dll",

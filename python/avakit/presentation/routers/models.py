@@ -394,6 +394,71 @@ async def delete_installed_model(engine_id: str, model_id: str, request: Request
     return {"deleted": True, "engine_id": engine_id, "model_id": model_id}
 
 
+async def _run_addon_download(
+    state: AppState, engine_id: str, model_id: str, addon_id: str
+) -> None:
+    desc, spec = _find_model(state, engine_id, model_id)
+    try:
+        await state.models.download_addon(desc, spec.id, addon_id)
+    except DomainError as e:
+        log.warning(
+            "addon download %s/%s/%s failed: %s: %s",
+            engine_id,
+            model_id,
+            addon_id,
+            e.code,
+            e.message,
+        )
+    except Exception as e:  # noqa: BLE001
+        log.exception("addon download %s/%s/%s crashed: %s", engine_id, model_id, addon_id, e)
+
+
+@router.post("/models/{engine_id}/{model_id}/addons/{addon_id}/download")
+async def start_addon_download(
+    engine_id: str,
+    model_id: str,
+    addon_id: str,
+    request: Request,
+    wait: bool = Query(default=False),
+):
+    """Download one manifest model addon (resumable, verified like model files)."""
+    state: AppState = request.app.state.avakit
+    desc, spec = _find_model(state, engine_id, model_id)
+    if not any(a.id == addon_id for a in spec.addons):
+        raise InvalidModelError(f"model `{spec.id}` has no addon `{addon_id}`")
+    key = ("addon", desc.id, spec.id, addon_id)
+    existing = state.model_tasks.get(key)
+    if existing is not None and not existing.done():
+        raise DomainError(
+            ErrorCode.BUSY, f"addon `{addon_id}` is already being downloaded"
+        )
+    coro = _run_addon_download(state, desc.id, spec.id, addon_id)
+    if wait:
+        await coro
+        return await asyncio.to_thread(_model_dict, state, desc, spec)
+    task = asyncio.create_task(coro)
+    state.model_tasks[key] = task
+
+    def _cleanup(_t: asyncio.Task, k=key) -> None:
+        if state.model_tasks.get(k) is _t:
+            state.model_tasks.pop(k, None)
+
+    task.add_done_callback(_cleanup)
+    await asyncio.sleep(0)
+    return await asyncio.to_thread(_model_dict, state, desc, spec)
+
+
+@router.delete("/models/{engine_id}/{model_id}/addons/{addon_id}")
+async def delete_model_addon(
+    engine_id: str, model_id: str, addon_id: str, request: Request
+):
+    """Remove an addon's files and download state from the model directory."""
+    state: AppState = request.app.state.avakit
+    desc, spec = _find_model(state, engine_id, model_id)
+    await asyncio.to_thread(state.models.remove_addon, desc, spec.id, addon_id)
+    return await asyncio.to_thread(_model_dict, state, desc, spec)
+
+
 @router.patch("/models/{engine_id}/{model_id}")
 async def update_installed_model(
     engine_id: str, model_id: str, req: UpdateModelRequest, request: Request

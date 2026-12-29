@@ -49,6 +49,9 @@ pub struct EngineModel {
     pub default: bool,
     #[serde(default)]
     pub files: Vec<ModelFile>,
+    /// Optional download groups stored in the same model directory (for example language packs).
+    #[serde(default)]
+    pub addons: Vec<ModelAddon>,
     #[serde(default)]
     pub license: Option<String>,
     #[serde(default)]
@@ -57,6 +60,15 @@ pub struct EngineModel {
     pub name: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
+}
+
+/// One downloadable add-on group of a model (stored in the base model directory).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModelAddon {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub files: Vec<ModelFile>,
 }
 
 /// One downloadable/importable model file.
@@ -113,6 +125,9 @@ pub struct EngineParam {
     pub max: Option<f64>,
     #[serde(default)]
     pub options: Option<Vec<serde_json::Value>>,
+    /// Human labels for enum option values (`{"fa": "فارسی (Persian)"}`).
+    #[serde(default)]
+    pub option_labels: Option<std::collections::BTreeMap<String, String>>,
     /// Human label for the UI (`label` is preferred over the host/UI fallback map).
     #[serde(default)]
     pub label: Option<String>,
@@ -168,7 +183,7 @@ impl EngineManifest {
     }
 
     /// Validate manifest rules: protocol == 1, id `[a-z0-9-]+`, kind in
-    /// `stt|tts|denoise|ocr|summarize`, exec relative file name (no path separators).
+    /// `stt|tts|denoise|ocr|summarize|translate`, exec relative file name (no path separators).
     pub fn validate(&self) -> Result<(), ManifestError> {
         if self.protocol != 1 {
             return Err(ManifestError::Protocol(self.protocol));
@@ -183,7 +198,7 @@ impl EngineManifest {
         }
         if !matches!(
             self.kind.as_str(),
-            "stt" | "tts" | "denoise" | "ocr" | "summarize"
+            "stt" | "tts" | "denoise" | "ocr" | "summarize" | "translate"
         ) {
             return Err(ManifestError::Invalid(format!("bad kind `{}`", self.kind)));
         }
@@ -205,12 +220,67 @@ impl EngineManifest {
             if m.id.is_empty() {
                 return Err(ManifestError::Invalid("model with empty id".into()));
             }
+            let mut base_files = std::collections::BTreeSet::new();
             for f in &m.files {
                 if !is_safe_relative_name(&f.name) {
                     return Err(ManifestError::Invalid(format!(
                         "bad model file name `{}`",
                         f.name
                     )));
+                }
+                base_files.insert(f.name.as_str());
+            }
+            let mut addon_ids = std::collections::BTreeSet::new();
+            let mut addon_files = std::collections::BTreeSet::new();
+            for addon in &m.addons {
+                if addon.id.is_empty()
+                    || !addon
+                        .id
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+                {
+                    return Err(ManifestError::Invalid(format!(
+                        "bad addon id `{}`",
+                        addon.id
+                    )));
+                }
+                if !addon_ids.insert(addon.id.as_str()) {
+                    return Err(ManifestError::Invalid(format!(
+                        "duplicate addon id `{}`",
+                        addon.id
+                    )));
+                }
+                if addon.name.trim().is_empty() {
+                    return Err(ManifestError::Invalid(format!(
+                        "addon `{}` has an empty name",
+                        addon.id
+                    )));
+                }
+                if addon.files.is_empty() {
+                    return Err(ManifestError::Invalid(format!(
+                        "addon `{}` has no files",
+                        addon.id
+                    )));
+                }
+                for f in &addon.files {
+                    if !is_safe_relative_name(&f.name) {
+                        return Err(ManifestError::Invalid(format!(
+                            "bad model file name `{}` in addon `{}`",
+                            f.name, addon.id
+                        )));
+                    }
+                    if base_files.contains(f.name.as_str()) {
+                        return Err(ManifestError::Invalid(format!(
+                            "addon `{}` file `{}` collides with a model file",
+                            addon.id, f.name
+                        )));
+                    }
+                    if !addon_files.insert(f.name.as_str()) {
+                        return Err(ManifestError::Invalid(format!(
+                            "addon file `{}` is declared more than once",
+                            f.name
+                        )));
+                    }
                 }
             }
         }
@@ -219,6 +289,27 @@ impl EngineManifest {
                 return Err(ManifestError::Invalid(format!(
                     "enum param `{name}` has no options"
                 )));
+            }
+            if let Some(labels) = &p.option_labels {
+                if p.param_type != ParamType::Enum {
+                    return Err(ManifestError::Invalid(format!(
+                        "param `{name}` has option_labels but is not an enum"
+                    )));
+                }
+                let options: std::collections::BTreeSet<&str> = p
+                    .options
+                    .as_ref()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(serde_json::Value::as_str)
+                    .collect();
+                for key in labels.keys() {
+                    if !options.contains(key.as_str()) {
+                        return Err(ManifestError::Invalid(format!(
+                            "param `{name}` option_labels key `{key}` is not an option"
+                        )));
+                    }
+                }
             }
         }
         if let Some(api) = &self.api_model {
