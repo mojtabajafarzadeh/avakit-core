@@ -41,6 +41,7 @@ struct JobState {
     threads: usize,
 }
 
+#[derive(Default)]
 struct TinyTranslateEngine {
     model_id: Option<String>,
     model_dir: Option<PathBuf>,
@@ -48,19 +49,6 @@ struct TinyTranslateEngine {
     lang_pair: Option<(String, String)>,
     translator: Option<Translator>,
     job: Option<JobState>,
-}
-
-impl Default for TinyTranslateEngine {
-    fn default() -> Self {
-        Self {
-            model_id: None,
-            model_dir: None,
-            core: None,
-            lang_pair: None,
-            translator: None,
-            job: None,
-        }
-    }
 }
 
 fn missing_language(lang: &str) -> EngineError {
