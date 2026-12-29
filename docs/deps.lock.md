@@ -216,7 +216,7 @@ pip install pypdfium2
 
 | پلتفرم | runner | target Rust | asset |
 |---|---|---|---|
-| Linux x86_64 (glibc ≥ 2.35) | `ubuntu-22.04` | `x86_64-unknown-linux-gnu` | `avakit-core-0.0.1-linux-x86_64` |
+| Linux x86_64 (glibc ≥ 2.39) | `ubuntu-24.04` | `x86_64-unknown-linux-gnu` | `avakit-core-0.0.1-linux-x86_64` |
 | Windows x86_64 | `windows-2022` | `x86_64-pc-windows-msvc` | `avakit-core-0.0.1-windows-x86_64.exe` |
 | macOS arm64 | `macos-15` | `aarch64-apple-darwin` | `avakit-core-0.0.1-macos-arm64` |
 
@@ -224,9 +224,9 @@ pip install pypdfium2
 
 - Rust stable از طریق `dtolnay/rust-toolchain@stable` (نیازمند ≥ 1.92؛ `Cargo.lock` با `--locked` استفاده می‌شود).
 - Python `3.12` از طریق `actions/setup-python@v5`.
-- Linux: `build-essential`، `cmake`، `clang`، `libclang-dev` (Ubuntu 22.04).
-- Windows: Visual Studio 2022 Build Tools (runner)، `cmake`، `LLVM/libclang` در `C:\Program Files\LLVM\bin` (در صورت نبود با Chocolatey نصب می‌شود).
-- macOS: Xcode command line tools و `cmake` (و در صورت نبود `libclang.dylib` در Xcode، `llvm` از Homebrew).
+- Linux: `build-essential`، `cmake`، `clang`، `libclang-dev` (Ubuntu 24.04؛ آرشیو از پیش ساختهٔ ONNX Runtime 1.31 برای لینوکس به glibc جدیدتر از 2.35 نیاز دارد).
+- Windows: Visual Studio 2022 Build Tools (runner)، `cmake`، `LLVM/libclang` در `C:\Program Files\LLVM\bin` (در صورت نبود با Chocolatey نصب می‌شود)؛ لینک `DirectML.lib` از Windows SDK برای provider موجود در آرشیو استاتیک ONNX Runtime (DLL آن جزو ویندوز است).
+- macOS: Xcode command line tools و `cmake` (و در صورت نبود `libclang.dylib` در Xcode، `llvm` از Homebrew)؛ `MACOSX_DEPLOYMENT_TARGET=13.4` و لینک `libclang_rt.osx.a` برای نماد `___isPlatformVersionAtLeast` موردنیاز کتابخانهٔ استاتیک ONNX Runtime.
 - پین‌های مستقیم Python در `python/packaging/release_requirements.txt`:
   `fastapi==0.138.1`، `uvicorn==0.49.0`، `websockets==16.0`، `pydantic==2.13.4`، `pydantic-settings==2.14.2`، `python-multipart==0.0.32`، `aiofiles==25.1.0`، `httpx==0.28.1`، `pypdfium2==5.16.0`، `Pillow==12.1.1`، `pyinstaller==6.22.3` (وابستگی‌های غیرمستقیم توسط pip با همان نسخه‌های سازگار نصب و در لاگ workflow ثبت می‌شوند).
 

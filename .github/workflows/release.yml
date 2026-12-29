@@ -100,7 +100,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-22.04
+          - os: ubuntu-24.04
             platform: linux-x86_64
             ext: ""
           - os: windows-2022
@@ -136,8 +136,19 @@ jobs:
             LIBCLANG_DIR="$(brew --prefix llvm)/lib"
           fi
           echo "LIBCLANG_PATH=$LIBCLANG_DIR" >> "$GITHUB_ENV"
+          # The prebuilt ONNX Runtime static library references clang's availability runtime
+          # helper and was built for macOS 13.4; link compiler-rt and match the target.
+          CLANG_RT="$(clang --print-libgcc-file-name)"
+          if [ ! -f "$CLANG_RT" ]; then
+            CLANG_RT="$(clang --print-resource-dir)/lib/darwin/libclang_rt.osx.a"
+          fi
+          test -f "$CLANG_RT"
+          cp "$CLANG_RT" "$RUNNER_TEMP/libclang_rt.osx.a"
+          echo "RUSTFLAGS=-C link-arg=$RUNNER_TEMP/libclang_rt.osx.a" >> "$GITHUB_ENV"
+          echo "MACOSX_DEPLOYMENT_TARGET=13.4" >> "$GITHUB_ENV"
           cmake --version | head -n 1
           echo "LIBCLANG_PATH=$LIBCLANG_DIR"
+          echo "CLANG_RT=$CLANG_RT"
       - name: Install build tools (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -150,6 +161,18 @@ jobs:
             choco install cmake -y --no-progress
           }
           "LIBCLANG_PATH=$llvm\bin" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          # The Windows ONNX Runtime static archive includes the DirectML provider, which links
+          # against the system DirectML.lib from the Windows SDK (DirectML.dll ships with Windows).
+          $dml = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Lib" -Recurse -Filter DirectML.lib -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+          if (-not $dml) {
+            throw "DirectML.lib was not found in the Windows SDK"
+          }
+          $dmlDir = Join-Path $env:GITHUB_WORKSPACE ".release-deps"
+          New-Item -ItemType Directory -Force -Path $dmlDir | Out-Null
+          $dmlPath = Join-Path $dmlDir "DirectML.lib"
+          Copy-Item $dml.FullName $dmlPath -Force
+          "RUSTFLAGS=-C link-arg=$dmlPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Using DirectML.lib: $($dml.FullName)"
           cmake --version
       - name: Install Python build dependencies
         run: |
