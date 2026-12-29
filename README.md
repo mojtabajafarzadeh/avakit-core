@@ -6,9 +6,10 @@ Core of **avakit**, a local, offline engine host for Persian/English speech and 
 - **engine-sdk** (`crates/engine-sdk`) — runtime that turns an `Engine` implementation into a sidecar process;
 - **text helpers** (`crates/fa-text`) — Persian normalization, digits and Jalali dates;
 - **summarize helpers** (`crates/summarize-common`) — chunking and map-reduce for summarization engines;
-- **engines** (`engines/{echo,tinyasr,pokka,dpdfnet,bina,llm-api,llama}`) — reference and real engines, each shipped
+- **engines** (`engines/{echo,tinyasr,pokka,dpdfnet,bina,llm-api,llama,tinytranslate}`) — reference and real engines, each shipped
   as a separate executable with an `engine.json` manifest (the two `summarize` engines are an
-  OpenAI-compatible API client and a built-in llama.cpp runner for GGUF models);
+  OpenAI-compatible API client and a built-in llama.cpp runner for GGUF models; `tinytranslate` is
+  a local translation engine with modular language packs);
 - **conformance tool** (`tools/engine-conformance`) and DPDFNet prep tool (`tools/prepare-dpdfnet`);
 - **Python host API** (`python/avakit`) — FastAPI + WebSocket + SQLite service that discovers engines, runs jobs,
   stores artifacts, manages model downloads and exposes `/api/*` and `/ws*`.
@@ -28,7 +29,7 @@ this repository as a separate checkout (sibling `../avakit-core` or `core/` dire
 ```
 Cargo.toml / Cargo.lock       Rust workspace (crates/, engines/, tools/engine-conformance)
 crates/                       engine-protocol, engine-sdk, fa-text, summarize-common
-engines/                      echo, tinyasr, pokka, dpdfnet, bina, llm-api, llama (manifest + source)
+engines/                      echo, tinyasr, pokka, dpdfnet, bina, llm-api, llama, tinytranslate (manifest + source)
 python/                       avakit core Python package ("avakit-core") + tests
   avakit/                     domain / application / infrastructure / presentation
   tests/                      host, engine and protocol tests
@@ -71,7 +72,7 @@ its own engines, models, artifacts and database.
 ## Release executables
 
 GitHub releases publish one self-contained executable per platform (`Linux x86_64`, `Windows x86_64`,
-`macOS arm64`). Each binary contains the Python host, all seven Rust engines (including `echo`), `pypdfium2`/Pillow,
+`macOS arm64`). Each binary contains the Python host, all eight Rust engines (including `echo`), `pypdfium2`/Pillow,
 a static `ffmpeg` and license files; engines/ffmpeg are extracted atomically into the data directory on first run.
 Models are still downloaded by explicit user action and are not bundled. Build/publish is automated by
 `.github/workflows/release.yml` and the scripts in `python/packaging/`.
@@ -108,9 +109,11 @@ cargo test --workspace
 cd python && python3 -m pytest
 ```
 
-The two summarization engines (`llm-api`, `llama`) only make network requests when a user runs a
-job: `llm-api` calls the OpenAI-compatible endpoint configured in its settings or in a model defined
-through `POST /api/models/install-api`, everything else stays offline after models are downloaded.
+The two summarization engines (`llm-api`, `llama`) and `tinytranslate` only make network requests when a
+user runs a job or downloads a model: `llm-api` calls the OpenAI-compatible endpoint configured in its
+settings or in a model defined through `POST /api/models/install-api`, everything else stays offline after
+models are downloaded. An optional TinyTranslate real-model smoke test runs only when
+`AVAKIT_TEST_TINYTRANSLATE_DIR` points to a directory containing the `.ttpack` packs.
 
 The Python test suite builds `engine-echo` from source (`cargo build -p engine-echo`) and uses `ffmpeg`.
 Release tests also cover the CLI, bundled resource extraction, ffmpeg resolution and Windows cross-platform helpers.
