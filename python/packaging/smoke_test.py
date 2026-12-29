@@ -206,6 +206,7 @@ def run_smoke(binary: Path, version: str, timeout: float = 240.0) -> None:
             method="POST",
             payload={
                 "engine_id": "echo",
+                "model_dir": str(base),
                 "params": {},
                 "inputs": [
                     {"type": "audio", "path": str(wav_path), "rate": 16000, "channels": 1}
