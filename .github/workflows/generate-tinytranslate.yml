@@ -98,9 +98,10 @@ jobs:
               raise RuntimeError(f"could not read gzip trailer for {filename}: {last}")
 
           def file_spec(gz_name, target_name):
-              if gz_name not in tree_paths:
+              tree_key = f"models/{gz_name}"
+              if tree_key not in tree_paths:
                   raise RuntimeError(f"missing file in GitHub tree: {gz_name}")
-              item = tree_paths[gz_name]
+              item = tree_paths[tree_key]
               if item.get("type") != "blob" or not isinstance(item.get("size"), int):
                   raise RuntimeError(f"bad tree entry for {gz_name}: {item}")
               return {
