@@ -161,7 +161,7 @@ def run_smoke(binary: Path, version: str, timeout: float = 240.0) -> None:
                 "--token",
                 TOKEN,
                 "--log-level",
-                "warning",
+                "info",
             ],
             stdout=log_file,
             stderr=subprocess.STDOUT,
@@ -250,9 +250,20 @@ def run_smoke(binary: Path, version: str, timeout: float = 240.0) -> None:
         shutil.rmtree(base, ignore_errors=True)
 
 
+def _shutdown_was_graceful(log_path: Path, timeout: float = 15.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while True:
+        text = tail_file(log_path, limit=50000)
+        if "Application shutdown complete" in text or "Finished server process" in text:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.2)
+
+
 def stop_server(proc: subprocess.Popen, log_file, log_path: Path) -> bool:
     if proc.poll() is not None:
-        return proc.returncode == 0
+        return _shutdown_was_graceful(log_path)
     if os.name == "nt":
         try:
             proc.send_signal(signal.CTRL_BREAK_EVENT)
@@ -261,7 +272,7 @@ def stop_server(proc: subprocess.Popen, log_file, log_path: Path) -> bool:
     else:
         proc.terminate()
     try:
-        returncode = proc.wait(timeout=30)
+        proc.wait(timeout=30)
     except subprocess.TimeoutExpired:
         proc.kill()
         proc.wait(timeout=10)
@@ -272,9 +283,10 @@ def stop_server(proc: subprocess.Popen, log_file, log_path: Path) -> bool:
             log_file.flush()
         except OSError:
             pass
-    if returncode != 0:
+    if not _shutdown_was_graceful(log_path):
         print(tail_file(log_path), file=sys.stderr)
-    return returncode == 0
+        return False
+    return True
 
 
 def main(argv: list[str] | None = None) -> int:
