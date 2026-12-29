@@ -29,6 +29,7 @@ from ..domain.errors import (
 )
 from ..domain.job import Job, JobStatus, new_job_id
 from ..infrastructure.artifact_store import ArtifactStore
+from ..infrastructure.bundled import ensure_bundled_resources
 from ..infrastructure.audio_io import (
     SUPPORTED_AUDIO_EXT,
     SUPPORTED_IMAGE_EXT,
@@ -116,6 +117,13 @@ class AppState:
     def __init__(self, settings: Settings, token: str | None):
         self.settings = settings
         self.token = token
+        bundled_result = ensure_bundled_resources(settings.data_dir)
+        if bundled_result.get("synced"):
+            log.info(
+                "bundled resources synced to %s (%s files copied)",
+                settings.data_dir,
+                bundled_result.get("copied", 0),
+            )
         self.engines = EngineRegistry(settings.data_dir / "engines")
         self.supervisor = Supervisor(
             log_dir=settings.data_dir / "logs",
@@ -492,7 +500,11 @@ async def prepare_single_inputs(
                 # rejected rather than silently truncated.
                 max_seconds = min(max_seconds, 5.0)
             samples = await decode_audio_to_f32(
-                path, rate, int(item.get("channels") or 1), max_seconds=max_seconds
+                path,
+                rate,
+                int(item.get("channels") or 1),
+                max_seconds=max_seconds,
+                data_dir=state.settings.data_dir,
             )
             prepared.append({"type": "audio", "samples": samples, "rate": rate, "channels": 1})
         elif t == "file":

@@ -19,7 +19,7 @@ def echo_binary() -> Path:
         capture_output=True,
         text=True,
     )
-    binary = REPO_ROOT / "target" / "debug" / "engine-echo"
+    binary = REPO_ROOT / "target" / "debug" / ("engine-echo.exe" if os.name == "nt" else "engine-echo")
     assert binary.is_file(), binary
     return binary
 
@@ -30,8 +30,10 @@ def echo_engine_dir(tmp_path: Path, echo_binary: Path) -> Path:
     d = tmp_path / "engines" / "echo"
     d.mkdir(parents=True)
     shutil.copy(ECHO_DIR / "engine.json", d / "engine.json")
-    shutil.copy(echo_binary, d / "engine-echo")
-    os.chmod(d / "engine-echo", 0o755)
+    name = "engine-echo.exe" if os.name == "nt" else "engine-echo"
+    shutil.copy(echo_binary, d / name)
+    if os.name != "nt":
+        os.chmod(d / name, 0o755)
     return d
 
 

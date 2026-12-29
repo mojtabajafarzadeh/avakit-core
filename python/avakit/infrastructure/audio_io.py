@@ -7,14 +7,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import shutil
 import struct
+import subprocess
 import sys
 from array import array
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from ..domain.errors import DomainError, ErrorCode, ResourceExhaustedError
+from . import paths
 
 log = logging.getLogger("avakit.audio_io")
 
@@ -32,7 +36,8 @@ class FfmpegNotFoundError(DomainError):
     def __init__(self):
         super().__init__(
             ErrorCode.RUNTIME_ERROR,
-            "ffmpeg not found in PATH; install it with: sudo apt-get install -y ffmpeg",
+            "ffmpeg not found; set AVAKIT_FFMPEG_BIN, install ffmpeg in PATH, or use the "
+            "bundled avakit-core executable",
         )
 
 
@@ -44,8 +49,46 @@ class PdfiumNotFoundError(DomainError):
         )
 
 
-def ffmpeg_available() -> bool:
-    return shutil.which("ffmpeg") is not None
+def _is_executable_file(path: Path) -> bool:
+    return path.is_file() and (os.name == "nt" or os.access(path, os.X_OK))
+
+
+def _resolve_ffmpeg_candidate(value: str) -> str | None:
+    value = value.strip()
+    if not value:
+        return None
+    path = Path(value).expanduser()
+    if _is_executable_file(path):
+        return str(path)
+    return shutil.which(value)
+
+
+def ffmpeg_bin(data_dir: Path | None = None) -> str | None:
+    """Resolve ffmpeg: AVAKIT_FFMPEG_BIN, then <data_dir>/bin/ffmpeg, then PATH."""
+    override = os.environ.get("AVAKIT_FFMPEG_BIN")
+    if override:
+        resolved = _resolve_ffmpeg_candidate(override)
+        if resolved:
+            return resolved
+        log.warning("AVAKIT_FFMPEG_BIN does not point to an executable file: %s", override)
+    root = Path(data_dir) if data_dir is not None else paths.data_root()
+    extracted = root / "bin" / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")
+    if _is_executable_file(extracted):
+        return str(extracted)
+    return shutil.which("ffmpeg")
+
+
+def ffmpeg_available(data_dir: Path | None = None) -> bool:
+    return ffmpeg_bin(data_dir) is not None
+
+
+def ffmpeg_subprocess_kwargs(windows: bool | None = None) -> dict[str, Any]:
+    """Extra Popen flags for spawning ffmpeg (hide the console window on Windows)."""
+    if windows is None:
+        windows = os.name == "nt"
+    if windows:
+        return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
+    return {}
 
 
 def wav_pcm16_chunks(samples: Sequence[float], rate: int, channels: int = 1) -> list[bytes]:
@@ -100,6 +143,7 @@ async def decode_audio_to_f32(
     target_rate: int,
     channels: int = 1,
     max_seconds: float = MAX_AUDIO_SECONDS,
+    data_dir: Path | None = None,
 ) -> array:
     """Decode any ffmpeg-supported audio file to mono f32 samples at `target_rate`.
 
@@ -108,8 +152,10 @@ async def decode_audio_to_f32(
     """
     if not Path(input_path).is_file():
         raise DomainError(ErrorCode.INVALID_INPUT, f"audio file not found: {input_path}")
-    if not ffmpeg_available():
+    if not ffmpeg_available(data_dir):
         raise FfmpegNotFoundError()
+    ffmpeg = ffmpeg_bin(data_dir)
+    assert ffmpeg is not None
     if target_rate <= 0:
         raise DomainError(ErrorCode.INVALID_REQUEST, f"invalid target rate: {target_rate}")
     if channels != 1:
@@ -119,12 +165,15 @@ async def decode_audio_to_f32(
     if Path(input_path).stat().st_size == 0:
         raise DomainError(ErrorCode.INVALID_INPUT, f"audio file is empty: {input_path}")
     cmd = [
-        "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
+        ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin",
         "-i", str(input_path),
         "-vn", "-ac", "1", "-ar", str(target_rate), "-f", "f32le", "pipe:1",
     ]
     proc = await asyncio.create_subprocess_exec(
-        *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+        *cmd,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+        **ffmpeg_subprocess_kwargs(),
     )
     assert proc.stdout is not None and proc.stderr is not None
     max_bytes = int(max_seconds * target_rate) * 4

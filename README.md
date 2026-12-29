@@ -34,6 +34,9 @@ python/                       avakit core Python package ("avakit-core") + tests
   tests/                      host, engine and protocol tests
 docs/                         protocol.md, add-engine.md, architecture.md, integration.md, decisions/
 install-engines.sh            build engine binaries and install them into <data_dir>/engines
+VERSION                       release version of avakit-core (e.g. 0.0.1)
+python/packaging/             single-file release packaging scripts, spec, pinned release deps
+docs/releases/                release notes
 ```
 
 ## Install and run the host API
@@ -65,12 +68,32 @@ integration entry point:
 Per-interface data directories: pass `Settings(data_dir=...)` or set `AVAKIT_DATA_DIR` so each interface can keep
 its own engines, models, artifacts and database.
 
+## Release executables
+
+GitHub releases publish one self-contained executable per platform (`Linux x86_64`, `Windows x86_64`,
+`macOS arm64`). Each binary contains the Python host, all seven Rust engines (including `echo`), `pypdfium2`/Pillow,
+a static `ffmpeg` and license files; engines/ffmpeg are extracted atomically into the data directory on first run.
+Models are still downloaded by explicit user action and are not bundled. Build/publish is automated by
+`.github/workflows/release.yml` and the scripts in `python/packaging/`.
+
+```bash
+./avakit-core-0.0.1-linux-x86_64 --version      # avakit-core 0.0.1
+./avakit-core-0.0.1-linux-x86_64 --check        # check ffmpeg, pypdfium2, Pillow and engines
+./avakit-core-0.0.1-linux-x86_64 --host 127.0.0.1 --port 8765 --data-dir ~/avakit-data
+```
+
+`--data-dir DIR` follows the same convention as `AVAKIT_DATA_DIR` (data lives in `DIR/avakit`). `--token` sets the
+API token; otherwise `AVAKIT_TOKEN` or a generated token is printed on startup. The macOS binary is ad-hoc signed
+only and Windows binaries are not commercially signed; see `docs/releases/v0.0.1.md` for notes.
+
 ## Environment variables
 
 | Variable | Meaning |
 |---|---|
-| `AVAKIT_HOST`, `AVAKIT_PORT` | host/port used by `Settings.from_env()` and the run scripts |
+| `AVAKIT_HOST`, `AVAKIT_PORT` | host/port used by `Settings.from_env()`, the run scripts and `avakit-core` |
 | `AVAKIT_DATA_DIR` | base data directory (`<dir>/avakit` holds `engines/`, `models/`, `artifacts/`, `logs/`, `avakit.db`) |
+| `AVAKIT_TOKEN` | API session token used when `--token` is not given |
+| `AVAKIT_FFMPEG_BIN` | explicit ffmpeg executable path (overrides the bundled/data-dir ffmpeg) |
 | `AVAKIT_HF_ENDPOINT` | Hugging Face endpoint base URL (default `https://huggingface.co`) |
 | `AVAKIT_ALLOW_NO_AVX2` | let engines start on x86_64 CPUs without AVX2 |
 | `BINA_SEQUENTIAL` | run bina's two detector branches sequentially |
@@ -90,6 +113,8 @@ job: `llm-api` calls the OpenAI-compatible endpoint configured in its settings o
 through `POST /api/models/install-api`, everything else stays offline after models are downloaded.
 
 The Python test suite builds `engine-echo` from source (`cargo build -p engine-echo`) and uses `ffmpeg`.
+Release tests also cover the CLI, bundled resource extraction, ffmpeg resolution and Windows cross-platform helpers.
+Release builds are smoke-tested per platform (`--version`, `--check`, server health/engines, echo audio job and clean shutdown).
 
 ## License
 

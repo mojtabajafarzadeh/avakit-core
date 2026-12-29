@@ -207,3 +207,41 @@ sudo apt-get update && sudo apt-get install -y ffmpeg
 pip install pypdfium2
 ```
 (در این محیط `ffmpeg` از قبل نصب است.)
+
+## ۶. وابستگی‌های ساخت باینری انتشار (`0.0.1`)
+
+با فعال شدن انتشار `v0.0.1`، باینری تک‌فایلی هر پلتفرم از `python/packaging/` ساخته می‌شود. همهٔ URLها و SHA-256ها در `python/packaging/release_deps.json` و `.github/workflows/release.yml` pin و هنگام ساخت بررسی می‌شوند.
+
+### پلتفرم‌ها و assetها
+
+| پلتفرم | runner | target Rust | asset |
+|---|---|---|---|
+| Linux x86_64 (glibc ≥ 2.35) | `ubuntu-22.04` | `x86_64-unknown-linux-gnu` | `avakit-core-0.0.1-linux-x86_64` |
+| Windows x86_64 | `windows-2022` | `x86_64-pc-windows-msvc` | `avakit-core-0.0.1-windows-x86_64.exe` |
+| macOS arm64 | `macos-15` | `aarch64-apple-darwin` | `avakit-core-0.0.1-macos-arm64` |
+
+### ابزارها و بسته‌های Python زمان ساخت
+
+- Rust stable از طریق `dtolnay/rust-toolchain@stable` (نیازمند ≥ 1.92؛ `Cargo.lock` با `--locked` استفاده می‌شود).
+- Python `3.12` از طریق `actions/setup-python@v5`.
+- Linux: `build-essential`، `cmake`، `clang`، `libclang-dev` (Ubuntu 22.04).
+- Windows: Visual Studio 2022 Build Tools (runner)، `cmake`، `LLVM/libclang` در `C:\Program Files\LLVM\bin` (در صورت نبود با Chocolatey نصب می‌شود).
+- macOS: Xcode command line tools و `cmake` (و در صورت نبود `libclang.dylib` در Xcode، `llvm` از Homebrew).
+- پین‌های مستقیم Python در `python/packaging/release_requirements.txt`:
+  `fastapi==0.138.1`، `uvicorn==0.49.0`، `websockets==16.0`، `pydantic==2.13.4`، `pydantic-settings==2.14.2`، `python-multipart==0.0.32`، `aiofiles==25.1.0`، `httpx==0.28.1`، `pypdfium2==5.16.0`، `Pillow==12.1.1`، `pyinstaller==6.22.3` (وابستگی‌های غیرمستقیم توسط pip با همان نسخه‌های سازگار نصب و در لاگ workflow ثبت می‌شوند).
+
+### آرشیوهای native زمان ساخت (دانلود و بررسی SHA-256 با `fetch_deps.py`)
+
+| وابستگی | پلتفرم | URL / فایل | SHA-256 |
+|---|---|---|---|
+| sherpa-onnx 2.0.4 static lib | Linux x64 | `https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-x64-static-lib.tar.bz2` | `26b2dcc7d07885bf3d0662c656bd6f8bdd24f83dad024fead68b1571aba052ed` |
+| sherpa-onnx 2.0.4 static lib | Windows x64 (MT-Release) | `https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-static-MT-Release-lib.tar.bz2` | `e20324f24f74efd6977b7b17bd21f0304e019c49f57f03fc81b40302c29a2be3` |
+| sherpa-onnx 2.0.4 static lib | macOS arm64 | `https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-static-lib.tar.bz2` | `9ad41dac6b0dec78a6750a494eb596c9eadce91e0f232bfe1b361b1ced7cd25e` |
+| ort-sys 2.0.0-rc.15 (ONNX Runtime 1.31.0) | Linux x86_64 | `https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/x86_64-unknown-linux-gnu.tar.lzma2` | `02aac0d3b4927026292088986d7a377c657c88761b1c068be217a67b35447678` |
+| ort-sys 2.0.0-rc.15 (ONNX Runtime 1.31.0) | Windows x86_64 (DirectML) | `https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/x86_64-pc-windows-msvc+directml.tar.lzma2` | `f99aaef23f12986abb05924c944d8433521263ad756b462df762a5a982c98405` |
+| ort-sys 2.0.0-rc.15 (ONNX Runtime 1.31.0) | macOS arm64 (CoreML) | `https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/aarch64-apple-darwin+coreml.tar.lzma2` | `4033efca0e6c1606bd2ec3870d4cb19d0dba0ad0160dbfb616e66cae969ed68c` |
+| imageio-ffmpeg 0.8.2 wheel (ffmpeg 9.0.2 BtbN GPL) | Linux x86_64 | `https://files.pythonhosted.org/packages/5d/14/3b70aad546d18016d41ab45f41046ea0ab857a9b353fdf12f3f07a7a6f15/imageio_ffmpeg-0.8.2-py3-none-manylinux_2_28_x86_64.whl` | `4749aa8d7c46c0c194373e97d0dba0b8cee66cd1c4fcea84a91ac37d46f79dc1` |
+| imageio-ffmpeg 0.8.2 wheel (ffmpeg 9.0.2 Gyan GPL) | Windows x86_64 | `https://files.pythonhosted.org/packages/d9/07/73b19acba7237928a8199c5526d9370b842bf51db457c4cbe835d7d2b9cd/imageio_ffmpeg-0.8.2-py3-none-win_amd64.whl` | `c5d528e1daa9c17c71d7a600c31e1a0983ca739a20dd014159b2b7431b0b1ea7` |
+| imageio-ffmpeg 0.8.2 wheel (ffmpeg 9.0 osxexperts GPL) | macOS arm64 | `https://files.pythonhosted.org/packages/dc/4d/6dd3d55215c69761ffcdd5042ac761cc8b70f2777f363e0e7850336523d0/imageio_ffmpeg-0.8.2-py3-none-macosx_12_0_arm64.whl` | `113f7c0b6ea4bbc67005ddb0d8b63ed27a35b01c13c79ea9c459442f627aa4f3` |
+
+توضیح: آرشیوهای sherpa-onnx ویندوز طبق `sherpa-onnx-sys/build.rs` نسخهٔ `win-x64-static-MT-Release-lib.tar.bz2` هستند. برای `ort-sys` در ویندوز فقط بیلد `+directml` و در مک arm64 بیلد `+coreml` در `dist.tsv` موجود است؛ فایل کتابخانه (`onnxruntime.lib` / `libonnxruntime.a`) پس از استخراج LZMA2 در `ORT_LIB_PATH` قرار می‌گیرد. باینری‌های ffmpeg این wheelها استاتیک و GPL هستند؛ لینک منبع و build آن‌ها در `python/packaging/FFMPEG_NOTICE.txt` و `LICENSE_NOTICES.md` ثبت شده است.

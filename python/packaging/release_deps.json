@@ -1,0 +1,78 @@
+{
+  "sherpa_onnx_version": "2.0.4",
+  "ort_version": "2.0.0-rc.15",
+  "ort_runtime_version": "1.31.0",
+  "imageio_ffmpeg_version": "0.8.2",
+  "pyinstaller_version": "6.22.3",
+  "platforms": {
+    "linux-x86_64": {
+      "rust_target": "x86_64-unknown-linux-gnu",
+      "asset": "avakit-core-{version}-linux-x86_64",
+      "sherpa": {
+        "filename": "sherpa-onnx-v2.0.4-linux-x64-static-lib.tar.bz2",
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-x64-static-lib.tar.bz2",
+        "sha256": "26b2dcc7d07885bf3d0662c656bd6f8bdd24f83dad024fead68b1571aba052ed"
+      },
+      "ort": {
+        "filename": "x86_64-unknown-linux-gnu.tar.lzma2",
+        "url": "https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/x86_64-unknown-linux-gnu.tar.lzma2",
+        "sha256": "02aac0d3b4927026292088986d7a377c657c88761b1c068be217a67b35447678",
+        "lib_name": "libonnxruntime.a"
+      },
+      "ffmpeg": {
+        "wheel": "imageio_ffmpeg-0.8.2-py3-none-manylinux_2_28_x86_64.whl",
+        "url": "https://files.pythonhosted.org/packages/5d/14/3b70aad546d18016d41ab45f41046ea0ab857a9b353fdf12f3f07a7a6f15/imageio_ffmpeg-0.8.2-py3-none-manylinux_2_28_x86_64.whl",
+        "sha256": "4749aa8d7c46c0c194373e97d0dba0b8cee66cd1c4fcea84a91ac37d46f79dc1",
+        "version": "9.0.2",
+        "source": "BtbN/FFmpeg-Builds autobuild-2026-09-30-13-08",
+        "source_url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-09-30-13-08/ffmpeg-n9.0.2-17-g2a571b6068-linux64-gpl-9.0.tar.xz"
+      }
+    },
+    "windows-x86_64": {
+      "rust_target": "x86_64-pc-windows-msvc",
+      "asset": "avakit-core-{version}-windows-x86_64.exe",
+      "sherpa": {
+        "filename": "sherpa-onnx-v2.0.4-win-x64-static-MT-Release-lib.tar.bz2",
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-static-MT-Release-lib.tar.bz2",
+        "sha256": "e20324f24f74efd6977b7b17bd21f0304e019c49f57f03fc81b40302c29a2be3"
+      },
+      "ort": {
+        "filename": "x86_64-pc-windows-msvc+directml.tar.lzma2",
+        "url": "https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/x86_64-pc-windows-msvc+directml.tar.lzma2",
+        "sha256": "f99aaef23f12986abb05924c944d8433521263ad756b462df762a5a982c98405",
+        "lib_name": "onnxruntime.lib"
+      },
+      "ffmpeg": {
+        "wheel": "imageio_ffmpeg-0.8.2-py3-none-win_amd64.whl",
+        "url": "https://files.pythonhosted.org/packages/d9/07/73b19acba7237928a8199c5526d9370b842bf51db457c4cbe835d7d2b9cd/imageio_ffmpeg-0.8.2-py3-none-win_amd64.whl",
+        "sha256": "c5d528e1daa9c17c71d7a600c31e1a0983ca739a20dd014159b2b7431b0b1ea7",
+        "version": "9.0.2",
+        "source": "GyanD/codexffmpeg 9.0.2 essentials build",
+        "source_url": "https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-essentials_build.zip"
+      }
+    },
+    "macos-arm64": {
+      "rust_target": "aarch64-apple-darwin",
+      "asset": "avakit-core-{version}-macos-arm64",
+      "sherpa": {
+        "filename": "sherpa-onnx-v2.0.4-osx-arm64-static-lib.tar.bz2",
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-osx-arm64-static-lib.tar.bz2",
+        "sha256": "9ad41dac6b0dec78a6750a494eb596c9eadce91e0f232bfe1b361b1ced7cd25e"
+      },
+      "ort": {
+        "filename": "aarch64-apple-darwin+coreml.tar.lzma2",
+        "url": "https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/aarch64-apple-darwin+coreml.tar.lzma2",
+        "sha256": "4033efca0e6c1606bd2ec3870d4cb19d0dba0ad0160dbfb616e66cae969ed68c",
+        "lib_name": "libonnxruntime.a"
+      },
+      "ffmpeg": {
+        "wheel": "imageio_ffmpeg-0.8.2-py3-none-macosx_12_0_arm64.whl",
+        "url": "https://files.pythonhosted.org/packages/dc/4d/6dd3d55215c69761ffcdd5042ac761cc8b70f2777f363e0e7850336523d0/imageio_ffmpeg-0.8.2-py3-none-macosx_12_0_arm64.whl",
+        "sha256": "113f7c0b6ea4bbc67005ddb0d8b63ed27a35b01c13c79ea9c459442f627aa4f3",
+        "version": "9.0",
+        "source": "osxexperts.net ffmpeg9arm",
+        "source_url": "https://www.osxexperts.net/ffmpeg9arm.zip"
+      }
+    }
+  }
+}

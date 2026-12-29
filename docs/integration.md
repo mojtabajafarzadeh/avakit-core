@@ -16,10 +16,12 @@ app = create_app(settings=Settings(port=8765), token="...", token_provided=True)
 # uvicorn avakit.main:create_app --factory --port 8765
 ```
 
-نکات:
+نکته‌ها:
 
+- **باینری انتشار:** برای هر پلتفرم (Linux x86_64، Windows x86_64، macOS arm64) یک فایل اجرایی واحد `avakit-core` (`avakit-core.exe` در ویندوز) در GitHub Releases منتشر می‌شود که هاست پایتون، همهٔ موتورها، `pypdfium2`/Pillow و ffmpeg استاتیک را در خود دارد. اجرا با `avakit-core --host 127.0.0.1 --port 8765 --data-dir <base>` (یا `--check` برای بررسی سلامت و `--version`)؛ داده‌ها در `<base>/avakit` قرار می‌گیرند. مدل‌ها داخل باینری نیستند و با کلیک کاربر/API نصب می‌شوند. جزئیات در `docs/architecture.md` §۱۵ و `docs/releases/v0.0.1.md`.
 - **داده‌ها:** پوشهٔ داده با `Settings(data_dir=...)` یا `AVAKIT_DATA_DIR` قابل تنظیم است؛ ساختار آن
   `engines/`، `models/`، `artifacts/`، `logs/` و `avakit.db` است. هر رابط می‌تواند پوشهٔ دادهٔ خودش را بدهد.
+- **ffmpeg:** مسیر ffmpeg به ترتیب `AVAKIT_FFMPEG_BIN`، `<data_dir>/bin/ffmpeg[.exe]` (استخراج‌شده در باینری انتشار) و `PATH` انتخاب می‌شود.
 - **توکن:** همهٔ `/api/*`ها به‌جز `/api/health` توکن `X-Avakit-Token` (یا `?token=` برای URLهای مدیا و
   WebSocket) می‌خواهند. `create_app` در حالت `token_provided=False` توکن را از `AVAKIT_TOKEN` یا تصادفی می‌سازد.
 - **مسیرهای اصلی:** `/api/health`، `/api/engines`، `/api/engines/{id}`، `/api/engines/{id}/defaults` (GET/PUT

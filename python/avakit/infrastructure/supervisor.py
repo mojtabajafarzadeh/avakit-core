@@ -15,6 +15,7 @@ import asyncio
 import logging
 import os
 import signal
+import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -77,6 +78,48 @@ def text_payload_chunks(text: str) -> list[bytes]:
     return chunks
 
 
+def resolve_engine_executable(
+    engine_dir: Path, exec_name: str, *, windows: bool | None = None
+) -> Path:
+    """Path of an engine executable, resolving the `.exe` suffix on Windows."""
+    if windows is None:
+        windows = os.name == "nt"
+    engine_dir = Path(engine_dir)
+    if windows and not exec_name.lower().endswith(".exe"):
+        candidate = engine_dir / f"{exec_name}.exe"
+        if candidate.is_file():
+            return candidate
+    return engine_dir / exec_name
+
+
+def _spawn_options(windows: bool | None = None) -> dict[str, Any]:
+    """Process-creation options: own process group on POSIX, hidden console on Windows."""
+    if windows is None:
+        windows = os.name == "nt"
+    if windows:
+        return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
+    return {"start_new_session": True}
+
+
+def _kill_process(proc: Any, windows: bool | None = None) -> None:
+    """Kill a sidecar process (and on POSIX its whole process group)."""
+    if windows is None:
+        windows = os.name == "nt"
+    if windows:
+        try:
+            proc.kill()
+        except (ProcessLookupError, OSError):
+            pass
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        try:
+            proc.kill()
+        except (ProcessLookupError, OSError):
+            pass
+
+
 @dataclass
 class EngineProcess:
     descriptor: EngineDescriptor
@@ -128,10 +171,12 @@ class Supervisor:
     # ---- process management ----
     async def spawn(self, descriptor: EngineDescriptor) -> EngineProcess:
         # Resolve to an absolute path: the child runs with cwd=engine_dir.
-        exec_path = descriptor.exec_path.resolve()
+        exec_path = resolve_engine_executable(
+            descriptor.engine_dir, descriptor.manifest.exec
+        ).resolve()
         if not exec_path.is_file():
             raise EngineStartFailedError(descriptor.id, f"executable not found: {exec_path}")
-        if not os.access(exec_path, os.X_OK):
+        if os.name != "nt" and not os.access(exec_path, os.X_OK):
             raise EngineStartFailedError(descriptor.id, f"executable not executable: {exec_path}")
         log_path = self.log_dir / f"engine-{descriptor.id}.log"
         try:
@@ -146,8 +191,8 @@ class Supervisor:
                 stdout=asyncio.subprocess.PIPE,
                 stderr=log_file,
                 cwd=str(descriptor.engine_dir),
-                start_new_session=True,
                 env=_engine_env(),
+                **_spawn_options(),
             )
         except OSError as e:
             log_file.close()
@@ -163,13 +208,7 @@ class Supervisor:
         # `ep.closed` is set before `_close` calls this, so it must not be checked here.
         if ep.proc.returncode is not None:
             return
-        try:
-            os.killpg(ep.proc.pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            try:
-                ep.proc.kill()
-            except ProcessLookupError:
-                pass
+        _kill_process(ep.proc)
 
     async def _close(self, ep: EngineProcess) -> None:
         if ep.closed:
@@ -946,6 +985,18 @@ def _engine_env() -> dict[str, str]:
         "LC_ALL",
         "TMPDIR",
         "XDG_DATA_HOME",
+        # Windows environment needed by DLL loading, temp files and child processes.
+        "SYSTEMROOT",
+        "WINDIR",
+        "TEMP",
+        "TMP",
+        "USERPROFILE",
+        "LOCALAPPDATA",
+        "APPDATA",
+        "COMSPEC",
+        "PATHEXT",
+        "PROGRAMDATA",
+        "SYSTEMDRIVE",
         "RAYON_NUM_THREADS",
         # Documented escape hatch for CPUs without AVX2 (crates/engine-sdk/src/cpu.rs).
         "AVAKIT_ALLOW_NO_AVX2",

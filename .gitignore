@@ -7,3 +7,5 @@ __pycache__/
 # Compiled engine binaries copied into engine folders for local runs
 engines/*/engine-*
 dist/
+build/
+.release-deps/

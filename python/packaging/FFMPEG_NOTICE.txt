@@ -1,0 +1,26 @@
+FFmpeg bundled with avakit-core release binaries
+================================================
+
+The avakit-core release executables include a static ffmpeg binary extracted from the
+imageio-ffmpeg 0.8.2 wheel for the platform (see python/packaging/release_deps.json and
+docs/deps.lock.md). imageio-ffmpeg itself is distributed under BSD-2-Clause.
+
+The bundled ffmpeg executables are third-party GPL builds:
+
+- Linux x86_64: FFmpeg 9.0.2, BtbN/FFmpeg-Builds autobuild-2026-09-30-13-08
+  https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-09-30-13-08/ffmpeg-n9.0.2-17-g2a571b6068-linux64-gpl-9.0.tar.xz
+  source: https://github.com/FFmpeg/FFmpeg
+- Windows x86_64: FFmpeg 9.0.2, GyanD/codexffmpeg 9.0.2 essentials build
+  https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-essentials_build.zip
+  source: https://github.com/FFmpeg/FFmpeg
+- macOS arm64: FFmpeg 9.0, osxexperts.net static build
+  https://www.osxexperts.net/ffmpeg9arm.zip
+  source: https://github.com/FFmpeg/FFmpeg
+
+FFmpeg is licensed under the GNU LGPL/GPL depending on the build configuration (these
+static builds are GPL builds). Run `avakit-core`'s extracted ffmpeg with `-L` to view the
+license notice of a specific build. Corresponding source code is available from the
+FFmpeg project and the build projects linked above.
+
+The full license text of the GNU General Public License version 3 is in LICENSE; component
+notices are in LICENSE_NOTICES.md.

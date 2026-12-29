@@ -1,0 +1,227 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - VERSION
+      - .github/workflows/release.yml
+      - python/packaging/**
+      - python/avakit/**
+      - python/pyproject.toml
+      - engines/**
+      - crates/**
+      - Cargo.toml
+      - Cargo.lock
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (must match VERSION)"
+        required: true
+        default: "0.0.1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      should_build: ${{ steps.version.outputs.should_build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate version and release state
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          if [ -z "$VERSION" ]; then
+            echo "VERSION file is empty" >&2
+            exit 1
+          fi
+          if [ -n "${INPUT_VERSION:-}" ] && [ "$INPUT_VERSION" != "$VERSION" ]; then
+            echo "workflow_dispatch version '$INPUT_VERSION' does not match VERSION '$VERSION'" >&2
+            exit 1
+          fi
+          python3 - "$VERSION" <<'PY'
+          import re
+          import sys
+          import tomllib
+          from pathlib import Path
+
+          version = sys.argv[1]
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+              raise SystemExit(f"VERSION must be X.Y.Z, got {version!r}")
+          project = tomllib.loads(Path("python/pyproject.toml").read_text(encoding="utf-8"))
+          pyproject_version = project["project"]["version"]
+          if pyproject_version != version:
+              raise SystemExit(
+                  f"python/pyproject.toml version {pyproject_version} != VERSION {version}"
+              )
+          init_text = Path("python/avakit/__init__.py").read_text(encoding="utf-8")
+          m = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', init_text, re.MULTILINE)
+          if not m or m.group(1) != version:
+              raise SystemExit("python/avakit/__init__.py __version__ does not match VERSION")
+          notes = Path(f"docs/releases/v{version}.md")
+          if not notes.is_file():
+              raise SystemExit(f"release notes not found: {notes}")
+          print(f"version {version} validated")
+          PY
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+              SHOULD_BUILD=true
+              echo "Release v$VERSION exists; rebuilding assets (workflow_dispatch)"
+            else
+              SHOULD_BUILD=false
+              echo "Release v$VERSION already exists; skipping release build"
+            fi
+          else
+            SHOULD_BUILD=true
+            echo "Release v$VERSION does not exist yet; building"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "should_build=$SHOULD_BUILD" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.should_build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform: linux-x86_64
+            ext: ""
+          - os: windows-2022
+            platform: windows-x86_64
+            ext: ".exe"
+          - os: macos-15
+            platform: macos-arm64
+            ext: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake clang libclang-dev
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v cmake >/dev/null 2>&1; then
+            brew install cmake
+          fi
+          CLANG_BIN="$(xcrun --find clang)"
+          LIBCLANG_DIR="$(cd "$(dirname "$CLANG_BIN")/.." && pwd)/lib"
+          if [ ! -f "$LIBCLANG_DIR/libclang.dylib" ]; then
+            brew install llvm
+            LIBCLANG_DIR="$(brew --prefix llvm)/lib"
+          fi
+          echo "LIBCLANG_PATH=$LIBCLANG_DIR" >> "$GITHUB_ENV"
+          cmake --version | head -n 1
+          echo "LIBCLANG_PATH=$LIBCLANG_DIR"
+      - name: Install build tools (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $llvm = "C:\Program Files\LLVM"
+          if (-not (Test-Path "$llvm\bin\libclang.dll")) {
+            choco install llvm -y --no-progress
+          }
+          if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+            choco install cmake -y --no-progress
+          }
+          "LIBCLANG_PATH=$llvm\bin" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          cmake --version
+      - name: Install Python build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r python/packaging/release_requirements.txt
+      - name: Fetch pinned native dependencies
+        run: python python/packaging/fetch_deps.py --platform ${{ matrix.platform }} --dest .release-deps
+      - name: Build single-file executable
+        run: python python/packaging/build_release.py --platform ${{ matrix.platform }}
+      - name: Smoke test executable
+        run: python python/packaging/smoke_test.py --binary "dist/avakit-core-${{ needs.prepare.outputs.version }}-${{ matrix.platform }}${{ matrix.ext }}" --version "${{ needs.prepare.outputs.version }}"
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}
+          path: |
+            dist/avakit-core-${{ needs.prepare.outputs.version }}-${{ matrix.platform }}${{ matrix.ext }}
+            dist/avakit-core-${{ needs.prepare.outputs.version }}-${{ matrix.platform }}${{ matrix.ext }}.sha256
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, build]
+    if: needs.prepare.outputs.should_build == 'true' && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded
+          pattern: release-*
+          merge-multiple: true
+      - name: Assemble and verify release assets
+        run: |
+          python3 python/packaging/assemble_release.py \
+            --version "${{ needs.prepare.outputs.version }}" \
+            --input downloaded \
+            --output release-assets \
+            --repo .
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          TAG="v$VERSION"
+          NOTES="docs/releases/$TAG.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Updating existing release $TAG"
+            gh release edit "$TAG" --title "avakit-core $TAG" --notes-file "$NOTES"
+            gh release upload "$TAG" --clobber release-assets/*
+          else
+            echo "Creating release $TAG"
+            gh release create "$TAG" \
+              --target "$TARGET_SHA" \
+              --title "avakit-core $TAG" \
+              --notes-file "$NOTES" \
+              release-assets/*
+          fi
+      - name: Verify downloaded release assets and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG="v$VERSION"
+          rm -rf verify-release && mkdir verify-release
+          gh release download "$TAG" --dir verify-release --clobber
+          cd verify-release
+          sha256sum -c SHA256SUMS
+          ls -la
+          gh release view "$TAG" --json tagName,isDraft,isPrerelease,url,assets

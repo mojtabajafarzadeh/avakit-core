@@ -169,7 +169,8 @@ UI: انتخاب هسته/مدل/ورودی → FastAPI endpoint (POST /api/jobs
 | crash (exit غیرعادی) در حین job | Supervisor یک بار restart خودکار می‌کند؛ اگر دوباره شکست خورد یا job در حال اجرا بود: `engine_crashed` به UI، job با وضعیت `failed` نگه داشته می‌شود و خروجی‌های partial قبلی حفظ می‌شوند |
 | crash در حالت idle | یک restart خودکار؛ در صورت شکست، هسته در وضعیت `unavailable` |
 | cancel | host `cancel(job_id)` می‌فرستد؛ پایانی مورد انتظار `cancelled` است، ولی در race `done` یا `error` هم پذیرفته می‌شود؛ `cancel` برای job پایانی‌شده/ناشناخته بی‌صدا نادیده گرفته می‌شود؛ اگر هسته در مهلت مشخص (پیش‌فرض 5 ثانیه) هیچ پایانی نداد پروسه kill و restart می‌شود |
-| بستن برنامه | supervisor `shutdown` می‌فرستد، 3 ثانیه صبر، سپس kill؛ kill روی process group (`os.killpg`) همه فرزندان را می‌بندد تا پروسه یتیم نماند |
+| بستن برنامه | supervisor `shutdown` می‌فرستد، 3 ثانیه صبر، سپس kill؛ در POSIX kill روی process group (`os.killpg`) همه فرزندان را می‌بندد و در ویندوز پروسهٔ موتور با `proc.kill()` بسته می‌شود تا پروسه یتیم نماند |
+| ویندوز | `engine-<id>.exe` به‌جای نام بدون پسوند resolve می‌شود؛ `start_new_session` و `os.killpg` فقط در POSIX استفاده می‌شوند؛ متغیرهای محیطی لازم ویندوز (`SYSTEMROOT`، `TEMP`، `TMP`، `USERPROFILE`، `LOCALAPPDATA`، `APPDATA`، `COMSPEC`، `PATHEXT`، ...) به موتورها پاس داده می‌شوند و موتور/ffmpeg بدون پنجرهٔ کنسول اجرا می‌شوند |
 | خروجی بیش از سقف | frame با `header_len > 64KB` یا `payload_len > 8MB` → `protocol_error` و بستن اتصال |
 | stderr | فقط برای لاگ، در فایل لاگ برنامه ذخیره می‌شود؛ هرگز به عنوان پیام پروتکل خوانده نمی‌شود |
 | CPU بدون AVX2 | در `crates/engine-sdk/src/cpu.rs` پیش از شروع حلقه پروتکل: روی x86_64 بدون AVX2 پیام خوانا روی stderr (`CPU does not support AVX2...`) و خروج با کد 78 (بدون crash داخل کتابخانه native). Supervisor کد خروج و آخرین خط لاگ stderr هسته را در پیام `engine_start_failed` به UI می‌دهد. با `AVAKIT_ALLOW_NO_AVX2=1` عبور ممکن است. |
@@ -384,6 +385,8 @@ CREATE TABLE artifacts(
 - `logs/` — لاگ برنامه و stderr هسته‌ها
 - `uploads/` — فایل‌های آپلودشده از مرورگر
 - `tmp/` — فایل‌های موقت (PDF رندرشده، آپلود در حال انجام) که پس از پایان job پاک می‌شوند
+- `bin/ffmpeg[.exe]` — ffmpeg استخرج‌شده از باینری باندل‌شده (در نسخهٔ منبعی از `AVAKIT_FFMPEG_BIN` یا `PATH` استفاده می‌شود)
+- `bundle_state.json` — شناسهٔ باندل و فهرست فایل‌های مدیریت‌شده برای همگام‌سازی افزایشی نسخه‌های بعدی؛ در حالت frozen، `engines/` و `bin/` و `licenses/` از منابع داخلی اجرایی (بر اساس `bundle.json`) با کپی اتمیک به‌روزرسانی می‌شوند و موتورهای سفارشی حذف نمی‌شوند. مدل‌ها هرگز باندل نمی‌شوند.
 
 ## ۱۴. build scriptها و دانلودهای وابسته (لینوکس، تأیید از سورس همان نسخه)
 
@@ -400,3 +403,11 @@ CREATE TABLE artifacts(
 | `rusqlite` (feature `bundled`) | خیر — SQLite داخل crate با `cc` کامپایل می‌شود (در نسخه ۱ host پایتون از `sqlite3` استفاده می‌کند) | — | — |
 
 محتویات آرشیو `ort` (تأیید از ریپوی `pykeio/ort-artifacts` commit `a756c60595a74b4dc286b89bcdf81a76f43df8fd`: `src/build.ts` خطوط ۴۲۵-۴۳۶ و `src/static-build/CMakeLists.txt` خطوط ۲۰۰-۲۰۳): آرشیو یک tar.lzma2 است که محتوای `artifact/onnxruntime/lib/` را در ریشه (هم‌سطح، بدون پوشه تو‌در‌تو) بسته‌بندی می‌کند؛ فایل اصلی با `install(FILES ... RENAME libonnxruntime.a TYPE LIB)` به `libonnxruntime.a` نام‌گذاری شده است (در ویندوز `onnxruntime.lib`). در `ort-sys/build/static_link/mod.rs` خط ۱۱۶-۱۱۹ اگر `libonnxruntime.a` در پوشه موجود باشد، `libonnxruntime.a` استاتیک لینک می‌شود؛ بنابراین `ORT_LIB_PATH` باید پوشه‌ای شامل `libonnxruntime.a` باشد (اگر آرشیو را باز کنید، فایل در ریشه آن قرار دارد). برای تأیید عملی، دانلود و باز کردن آرشیو در کارت ۳ انجام می‌شود (قبل از دانلود اجازه گرفته می‌شود).
+
+## ۱۵. باینری‌های انتشار (Release)
+
+- نسخهٔ انتشار در فایل ریشهٔ `VERSION` نگهداری می‌شود و با نسخهٔ `python/pyproject.toml`، `avakit.__version__` و نسخهٔ FastAPI هم‌خوان است؛ نسخهٔ manifest و ENGINE_VERSION موتورها مستقل و همان `0.1.0` است.
+- ورودی خط فرمان `avakit-core` (`python/avakit/cli.py` و `__main__.py`): `--host`، `--port`، `--data-dir` (مانند `AVAKIT_DATA_DIR`؛ داده در `<dir>/avakit`)، `--token`، `--log-level`، `--version` و `--check` (بررسی pypdfium2/Pillow، اجرای ffmpeg، وجود موتورها و manifestها).
+- `python/packaging/` شامل اسکریپت‌های دانلود و بررسی SHA-256 وابستگی‌های ساخت (`fetch_deps.py` و `release_deps.json`)، ساخت خروجی تک‌فایلی PyInstaller (`build_release.py` و `avakit-core.spec`)، تست دود (`smoke_test.py`) و جمع‌آوری/بررسی assetهای ریلیز (`assemble_release.py`) است. خروجی‌های سه پلتفرم Linux x86_64 (Ubuntu 22.04، glibc 2.35)، Windows x86_64 و macOS arm64 هستند.
+- در اولین اجرای باینری frozen، منابع `sys._MEIPASS/bundled` (`engines/<id>/`، `bin/ffmpeg[.exe]` و `licenses/`) بر اساس `bundle.json` با کپی اتمیک در پوشهٔ داده همگام می‌شوند؛ `AVAKIT_FFMPEG_BIN` اولویت دارد، سپس `<data_dir>/bin/ffmpeg[.exe]` و سپس `PATH`.
+- `.github/workflows/release.yml` روی تغییرات `main` (در صورت نبودن ریلیز) و `workflow_dispatch` سه باینری را می‌سازد، smoke test می‌کند و پس از موفقیت همه، تگ/ریلیز `v<VERSION>` را با assetهای `avakit-core-<version>-<platform>[.exe]`، `LICENSE`، `LICENSE_NOTICES.md` و `SHA256SUMS` منتشر می‌کند. باینری‌ها امضای تجاری ندارند (macOS فقط ad-hoc).

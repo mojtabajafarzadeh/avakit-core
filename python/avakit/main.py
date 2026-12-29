@@ -16,6 +16,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import __version__
 from .config import Settings
 from .domain.errors import DomainError
 from .domain.protocol import PROTOCOL_VERSION
@@ -64,7 +65,7 @@ def create_app(
             await state.shutdown()
             state.close()
 
-    app = FastAPI(title="avakit", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="avakit", version=__version__, lifespan=lifespan)
     app.state.avakit = state
 
     @app.middleware("http")
