@@ -40,7 +40,10 @@ fn translates_real_packs_when_available() {
     ] {
         let translator = load(&dir, &core, source, target);
         let out = translator.translate_with_options(text, opts);
-        assert!(!out.trim().is_empty(), "{source}->{target} returned empty output");
+        assert!(
+            !out.trim().is_empty(),
+            "{source}->{target} returned empty output"
+        );
     }
     for language in ["ru", "fr", "es", "tr", "ar"] {
         let complete = ["", "_in", "_out"]
@@ -49,7 +52,10 @@ fn translates_real_packs_when_available() {
         if complete {
             let translator = load(&dir, &core, language, "fa");
             let out = translator.translate_with_options("Hello", opts);
-            assert!(!out.trim().is_empty(), "{language}->fa returned empty output");
+            assert!(
+                !out.trim().is_empty(),
+                "{language}->fa returned empty output"
+            );
             break;
         }
     }

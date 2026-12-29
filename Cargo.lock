@@ -443,6 +443,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "engine-tinytranslate"
+version = "0.1.0"
+dependencies = [
+ "engine-protocol",
+ "engine-sdk",
+ "serde_json",
+ "tinytranslate",
+]
+
+[[package]]
 name = "enumflags2"
 version = "0.7.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1635,6 +1645,11 @@ dependencies = [
  "displaydoc",
  "zerovec",
 ]
+
+[[package]]
+name = "tinytranslate"
+version = "0.2.0"
+source = "git+https://github.com/dkaraush/tinytranslate?rev=7a5531ca12c0712394664dd7dc9f94d888c9a6c5#7a5531ca12c0712394664dd7dc9f94d888c9a6c5"
 
 [[package]]
 name = "tinyvec"

@@ -92,10 +92,7 @@ fn uint_param(params: &Value, key: &str, default: u64) -> u64 {
 }
 
 fn number_param(params: &Value, key: &str, default: f64) -> f64 {
-    params
-        .get(key)
-        .and_then(Value::as_f64)
-        .unwrap_or(default)
+    params.get(key).and_then(Value::as_f64).unwrap_or(default)
 }
 
 fn bool_param(params: &Value, key: &str, default: bool) -> bool {
@@ -170,16 +167,13 @@ fn translate_options(params: &Value) -> EngineResult<TranslateOptions> {
         }
     };
     let variant = uint_param(params, "variant", 0).clamp(0, 7) as u16;
-    let ctrl_mask = formality
-        | speaker_gender
-        | addressee_gender
-        | ((variant & 0b111) << VARIANT_SHIFT);
+    let ctrl_mask =
+        formality | speaker_gender | addressee_gender | ((variant & 0b111) << VARIANT_SHIFT);
     Ok(TranslateOptions {
         is_html: bool_param(params, "html", false),
         beam: uint_param(params, "beam", 4).clamp(1, 8) as usize,
         length_penalty: number_param(params, "length_penalty", 0.6).clamp(0.0, 2.0) as f32,
-        max_tokens_per_chunk: uint_param(params, "max_tokens_per_chunk", 0).clamp(0, 512)
-            as usize,
+        max_tokens_per_chunk: uint_param(params, "max_tokens_per_chunk", 0).clamp(0, 512) as usize,
         ctrl_mask,
     })
 }
@@ -197,13 +191,20 @@ fn check_language_files(dir: &Path, lang: &str, source: bool) -> EngineResult<()
 }
 
 impl TinyTranslateEngine {
-    fn ensure_translator(&mut self, source: &str, target: &str, threads: usize) -> EngineResult<()> {
-        let dir = self.model_dir.clone().ok_or_else(|| {
-            EngineError::new("invalid_state", "engine not loaded")
-        })?;
-        let core = self.core.clone().ok_or_else(|| {
-            EngineError::new("invalid_state", "engine not loaded")
-        })?;
+    fn ensure_translator(
+        &mut self,
+        source: &str,
+        target: &str,
+        threads: usize,
+    ) -> EngineResult<()> {
+        let dir = self
+            .model_dir
+            .clone()
+            .ok_or_else(|| EngineError::new("invalid_state", "engine not loaded"))?;
+        let core = self
+            .core
+            .clone()
+            .ok_or_else(|| EngineError::new("invalid_state", "engine not loaded"))?;
         check_language_files(&dir, source, true)?;
         check_language_files(&dir, target, false)?;
         let pair = (source.to_string(), target.to_string());

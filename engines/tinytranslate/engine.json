@@ -1,0 +1,2762 @@
+{
+  "protocol": 1,
+  "id": "tinytranslate",
+  "version": "0.1.0",
+  "kind": "translate",
+  "exec": "engine-tinytranslate",
+  "accepts": [
+    {
+      "type": "text"
+    }
+  ],
+  "produces": [
+    "text"
+  ],
+  "streaming": true,
+  "languages": [
+    "en",
+    "ru",
+    "zh",
+    "uk",
+    "uz",
+    "es",
+    "ar",
+    "fa",
+    "tr",
+    "de",
+    "fr",
+    "vi",
+    "id",
+    "ko",
+    "pt",
+    "it",
+    "pl",
+    "he",
+    "ja",
+    "sr",
+    "my",
+    "ro",
+    "nl",
+    "cs",
+    "th",
+    "el",
+    "sk",
+    "bg",
+    "be",
+    "hu",
+    "bn",
+    "km",
+    "ms",
+    "hi",
+    "kk",
+    "hr",
+    "az",
+    "tg",
+    "am",
+    "no",
+    "sv",
+    "fi",
+    "da",
+    "ky",
+    "hy",
+    "ca",
+    "bs",
+    "lt",
+    "ur",
+    "mt",
+    "ka",
+    "sl",
+    "mn",
+    "lv",
+    "mk",
+    "af",
+    "et",
+    "sq",
+    "ku",
+    "mr",
+    "ta",
+    "te",
+    "ml",
+    "si",
+    "tk",
+    "kn",
+    "pa",
+    "gu",
+    "or",
+    "as",
+    "lo",
+    "is",
+    "tt",
+    "ba",
+    "yue",
+    "tl",
+    "gl",
+    "so",
+    "cy",
+    "jv",
+    "ps",
+    "ne"
+  ],
+  "models": [
+    {
+      "id": "fa-de-en",
+      "name": "TinyTranslate (fa, de, en)",
+      "default": true,
+      "files": [
+        {
+          "name": "core.ttpack",
+          "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/core.ttpack.gz",
+          "git_sha1": "50403975f8e200331e5a5ee5c370956f3fa8d4ff",
+          "size": 25417297,
+          "uncompressed_size": 28372828
+        },
+        {
+          "name": "fa.ttpack",
+          "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/fa.ttpack.gz",
+          "git_sha1": "05258c8f8078f31419a20b33866bd6585c34110a",
+          "size": 3387800,
+          "uncompressed_size": 4077261
+        },
+        {
+          "name": "fa_in.ttpack",
+          "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/fa_in.ttpack.gz",
+          "git_sha1": "fd26a318aa9af3d0bd58f196374dc55021b6d70d",
+          "size": 6999241,
+          "uncompressed_size": 8017375
+        },
+        {
+          "name": "fa_out.ttpack",
+          "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/fa_out.ttpack.gz",
+          "git_sha1": "7b3e5294c7be9e76a493c5c8f0b32435b83f1eb6",
+          "size": 7398815,
+          "uncompressed_size": 8545108
+        },
+        {
+          "name": "de.ttpack",
+          "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/de.ttpack.gz",
+          "git_sha1": "533a753a165f6112c5779dc76007e42ab1559fa4",
+          "size": 3385888,
+          "uncompressed_size": 4029415
+        },
+        {
+          "name": "de_in.ttpack",
+          "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/de_in.ttpack.gz",
+          "git_sha1": "157e9f76d6d8078e2bb69eeff69ae2c188c81b76",
+          "size": 7011897,
+          "uncompressed_size": 8017375
+        },
+        {
+          "name": "de_out.ttpack",
+          "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/de_out.ttpack.gz",
+          "git_sha1": "9567363e4a3c7abe3168d33765319e8df5c7b4bf",
+          "size": 7467510,
+          "uncompressed_size": 8545108
+        },
+        {
+          "name": "en.ttpack",
+          "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/en.ttpack.gz",
+          "git_sha1": "899a8b25308821325e2ce0fa9db2f433e4cb7f9a",
+          "size": 3379341,
+          "uncompressed_size": 4025060
+        },
+        {
+          "name": "en_in.ttpack",
+          "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/en_in.ttpack.gz",
+          "git_sha1": "22354445ca6dab2309506a553849c8fef42ed957",
+          "size": 7045355,
+          "uncompressed_size": 8017375
+        },
+        {
+          "name": "en_out.ttpack",
+          "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/en_out.ttpack.gz",
+          "git_sha1": "1edd25a61a2d3fff63f07b470900439427f972d0",
+          "size": 7479962,
+          "uncompressed_size": 8545108
+        }
+      ],
+      "addons": [
+        {
+          "id": "ru",
+          "name": "Русский (Russian)",
+          "files": [
+            {
+              "name": "ru.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ru.ttpack.gz",
+              "git_sha1": "e9bcefee2d9af13b1dda0a0dcb4a424c75a25312",
+              "size": 3397292,
+              "uncompressed_size": 4147662
+            },
+            {
+              "name": "ru_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ru_in.ttpack.gz",
+              "git_sha1": "00420ea08d4709ed69427ebb484431b1db45a616",
+              "size": 7020295,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ru_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ru_out.ttpack.gz",
+              "git_sha1": "2abfe5b18585b8218c0800f8a8bfdf8b1f25cf98",
+              "size": 7472329,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "zh",
+          "name": "中文 (Chinese)",
+          "files": [
+            {
+              "name": "zh.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/zh.ttpack.gz",
+              "git_sha1": "38bcfa80f8bcbb900743f162d80c4e71c40ce1fb",
+              "size": 3374439,
+              "uncompressed_size": 3958770
+            },
+            {
+              "name": "zh_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/zh_in.ttpack.gz",
+              "git_sha1": "3618a9ec93545b9ebc980b99b252759f66f0d821",
+              "size": 7000540,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "zh_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/zh_out.ttpack.gz",
+              "git_sha1": "98b531c0b4c1688eb8903f7589abfb86f215d048",
+              "size": 7429201,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "uk",
+          "name": "Українська (Ukrainian)",
+          "files": [
+            {
+              "name": "uk.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/uk.ttpack.gz",
+              "git_sha1": "9c367e46ee15213c4f2e8b1cf9951c05ace10cb6",
+              "size": 3388325,
+              "uncompressed_size": 4190016
+            },
+            {
+              "name": "uk_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/uk_in.ttpack.gz",
+              "git_sha1": "d35da1fbb318f23a9e31df4742b8f054df25a35f",
+              "size": 7006911,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "uk_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/uk_out.ttpack.gz",
+              "git_sha1": "3f2f5980f7509a3f5b30ad2f455e28d60cc0ce8d",
+              "size": 7438969,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "uz",
+          "name": "Oʼzbekcha (Uzbek)",
+          "files": [
+            {
+              "name": "uz.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/uz.ttpack.gz",
+              "git_sha1": "f8405a9eec9d9b6bc2c30ade64e1c9d595a49531",
+              "size": 3391899,
+              "uncompressed_size": 4073172
+            },
+            {
+              "name": "uz_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/uz_in.ttpack.gz",
+              "git_sha1": "d6120efbb597606d265ea7bf37e906a3fe8bac15",
+              "size": 7009632,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "uz_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/uz_out.ttpack.gz",
+              "git_sha1": "9928c444182d60391b427ff20155e19e41f52423",
+              "size": 7408571,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "es",
+          "name": "Español (Spanish)",
+          "files": [
+            {
+              "name": "es.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/es.ttpack.gz",
+              "git_sha1": "e65607b7c7803eedfec46f1d19bf7c4746d33006",
+              "size": 3374850,
+              "uncompressed_size": 4037224
+            },
+            {
+              "name": "es_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/es_in.ttpack.gz",
+              "git_sha1": "0ddf0d323de4b42f52fb0fa2923da33aaf3ca088",
+              "size": 7002879,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "es_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/es_out.ttpack.gz",
+              "git_sha1": "7de348e82ce52df621f4d2d48a5a657394beaf3b",
+              "size": 7457022,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ar",
+          "name": "العربية (Arabic)",
+          "files": [
+            {
+              "name": "ar.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ar.ttpack.gz",
+              "git_sha1": "76c0ef08ebc974227a55fa675d0ac3fec9ab878e",
+              "size": 3380796,
+              "uncompressed_size": 4086708
+            },
+            {
+              "name": "ar_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ar_in.ttpack.gz",
+              "git_sha1": "6815d4b0c0883412b7cc455689a504497ec231a8",
+              "size": 7006533,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ar_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ar_out.ttpack.gz",
+              "git_sha1": "e334a5b798a3942cdca3d87d902562a1eafe9f3f",
+              "size": 7463199,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "tr",
+          "name": "Türkçe (Turkish)",
+          "files": [
+            {
+              "name": "tr.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tr.ttpack.gz",
+              "git_sha1": "a127428ca3efd1ffea1fab11f2f4a07fd904b171",
+              "size": 3386264,
+              "uncompressed_size": 4045751
+            },
+            {
+              "name": "tr_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tr_in.ttpack.gz",
+              "git_sha1": "4e959a55c5a57222f015f43dc7f717c3bfa1a38e",
+              "size": 6998549,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "tr_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tr_out.ttpack.gz",
+              "git_sha1": "042995334741c616691714446e0a62a651fff3d2",
+              "size": 7404933,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "fr",
+          "name": "Français (French)",
+          "files": [
+            {
+              "name": "fr.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/fr.ttpack.gz",
+              "git_sha1": "ee18ac12e536c851a8e7386ce50f07b48a45b409",
+              "size": 3375121,
+              "uncompressed_size": 4031552
+            },
+            {
+              "name": "fr_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/fr_in.ttpack.gz",
+              "git_sha1": "b1705e9b8bc3257e1fd4ff845c2282e142947852",
+              "size": 7010033,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "fr_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/fr_out.ttpack.gz",
+              "git_sha1": "c0ed77885f8780dbbce1448eaac81b6dfacdf46d",
+              "size": 7452482,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "vi",
+          "name": "Tiếng Việt (Vietnamese)",
+          "files": [
+            {
+              "name": "vi.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/vi.ttpack.gz",
+              "git_sha1": "12f7d5ad94e39ae5f2bcafb57e3233a084033bf0",
+              "size": 3367444,
+              "uncompressed_size": 3999329
+            },
+            {
+              "name": "vi_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/vi_in.ttpack.gz",
+              "git_sha1": "efcbfe9681aa7fba0b03cc229a9295fec977dc34",
+              "size": 6990790,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "vi_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/vi_out.ttpack.gz",
+              "git_sha1": "ae6b58ae639baaa568a6a44766b672e88f3dc63e",
+              "size": 7433852,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "id",
+          "name": "Bahasa Indonesia",
+          "files": [
+            {
+              "name": "id.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/id.ttpack.gz",
+              "git_sha1": "91074b67707d02082ef6588fd6e5c7f6b262ebba",
+              "size": 3374128,
+              "uncompressed_size": 4023631
+            },
+            {
+              "name": "id_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/id_in.ttpack.gz",
+              "git_sha1": "cc761bc1716a2a1a8e5e36091777f518a5c9cde3",
+              "size": 7006154,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "id_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/id_out.ttpack.gz",
+              "git_sha1": "5b40ace86b5ea5560dc0a589196a8c20e99d12e4",
+              "size": 7401209,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ko",
+          "name": "한국어 (Korean)",
+          "files": [
+            {
+              "name": "ko.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ko.ttpack.gz",
+              "git_sha1": "46031e1d77c778ee652a2a9e930fed7a4253ee16",
+              "size": 3385690,
+              "uncompressed_size": 4030973
+            },
+            {
+              "name": "ko_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ko_in.ttpack.gz",
+              "git_sha1": "d62d9bf8d0a85afa4c7b4992cd5e7b4730c5b9ff",
+              "size": 6992363,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ko_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ko_out.ttpack.gz",
+              "git_sha1": "50724efdb0109dd5ba045d654bb40ab10063c793",
+              "size": 7397950,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "pt",
+          "name": "Português (Portuguese)",
+          "files": [
+            {
+              "name": "pt.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/pt.ttpack.gz",
+              "git_sha1": "39d2164df164d390acaf2e4fac4b245d33a1f1b9",
+              "size": 3380506,
+              "uncompressed_size": 4038966
+            },
+            {
+              "name": "pt_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/pt_in.ttpack.gz",
+              "git_sha1": "836ffc5fd4fbfb1cb35d4e606d6226fb8f4e55be",
+              "size": 7018898,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "pt_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/pt_out.ttpack.gz",
+              "git_sha1": "c6db2ea242965e870e51385bdeb7cd645b084197",
+              "size": 7459707,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "it",
+          "name": "Italiano (Italian)",
+          "files": [
+            {
+              "name": "it.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/it.ttpack.gz",
+              "git_sha1": "d58121768e8b08d88052f4735deb34bae5079762",
+              "size": 3382260,
+              "uncompressed_size": 4035442
+            },
+            {
+              "name": "it_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/it_in.ttpack.gz",
+              "git_sha1": "3372b40c2e5f43372dceda7828c966f0a9b16429",
+              "size": 7019381,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "it_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/it_out.ttpack.gz",
+              "git_sha1": "cdac1972a31258b75e49d44a8fde2bb8b84813b4",
+              "size": 7459229,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "pl",
+          "name": "Polski (Polish)",
+          "files": [
+            {
+              "name": "pl.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/pl.ttpack.gz",
+              "git_sha1": "b5b8b7ae3ae9ac6514c9e324f9d0b7e7ac3a244d",
+              "size": 3386460,
+              "uncompressed_size": 4042257
+            },
+            {
+              "name": "pl_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/pl_in.ttpack.gz",
+              "git_sha1": "10deb9535877bba7948855637efd62c0ba827e69",
+              "size": 7015779,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "pl_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/pl_out.ttpack.gz",
+              "git_sha1": "370bdee1c507cb2f558a33e47a111ec67d4996ca",
+              "size": 7443220,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "he",
+          "name": "עברית (Hebrew)",
+          "files": [
+            {
+              "name": "he.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/he.ttpack.gz",
+              "git_sha1": "2c68f840060d22b2b81d6d94a37868f75be7ff83",
+              "size": 3377565,
+              "uncompressed_size": 4083280
+            },
+            {
+              "name": "he_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/he_in.ttpack.gz",
+              "git_sha1": "6005cdf6e63e88f2a68f50cdafd7911836455ff0",
+              "size": 7016354,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "he_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/he_out.ttpack.gz",
+              "git_sha1": "9681d461ba345aeaedd94aacaa4710f3fb7ef65a",
+              "size": 7461136,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ja",
+          "name": "日本語 (Japanese)",
+          "files": [
+            {
+              "name": "ja.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ja.ttpack.gz",
+              "git_sha1": "74e21d19adcbcc61f361f218a2c763ac42827216",
+              "size": 3390188,
+              "uncompressed_size": 4020900
+            },
+            {
+              "name": "ja_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ja_in.ttpack.gz",
+              "git_sha1": "3252a6f66086e28e3c95b67bf6da82365ae706a8",
+              "size": 7017503,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ja_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ja_out.ttpack.gz",
+              "git_sha1": "041f3abbb7ec83a677df981d8f92735308dbea48",
+              "size": 7403329,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "sr",
+          "name": "Српски (Serbian)",
+          "files": [
+            {
+              "name": "sr.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sr.ttpack.gz",
+              "git_sha1": "9e1ba06226070e7309e2c884ff765e770f63c6d4",
+              "size": 3392950,
+              "uncompressed_size": 4104102
+            },
+            {
+              "name": "sr_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sr_in.ttpack.gz",
+              "git_sha1": "c8054c6984eca4818520bd8687ac3dbad40dd836",
+              "size": 7018944,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "sr_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sr_out.ttpack.gz",
+              "git_sha1": "9aac52eb752ab3a0451bbff0e630bda4ce49a917",
+              "size": 7453140,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "my",
+          "name": "မြန်မာ (Burmese)",
+          "files": [
+            {
+              "name": "my.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/my.ttpack.gz",
+              "git_sha1": "77a962ca60919e26b6413b9c2d4b03c31b7fe366",
+              "size": 3334082,
+              "uncompressed_size": 4232004
+            },
+            {
+              "name": "my_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/my_in.ttpack.gz",
+              "git_sha1": "2b73a7b42685496041830d6fd963c2b7b1da997b",
+              "size": 7013414,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "my_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/my_out.ttpack.gz",
+              "git_sha1": "02de3b563ef001a222c52fda10a24bf883eef58b",
+              "size": 7442684,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ro",
+          "name": "Română (Romanian)",
+          "files": [
+            {
+              "name": "ro.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ro.ttpack.gz",
+              "git_sha1": "d03e3906a0a0514dbc8450d7c3fc1ccb540b0a6a",
+              "size": 3383101,
+              "uncompressed_size": 4034402
+            },
+            {
+              "name": "ro_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ro_in.ttpack.gz",
+              "git_sha1": "dd78e7556135b70701809f05bb3b13768c814b47",
+              "size": 7017321,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ro_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ro_out.ttpack.gz",
+              "git_sha1": "2f57f684a9bfb254a89fbf268e2385b60fc6cc62",
+              "size": 7449489,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "nl",
+          "name": "Nederlands (Dutch)",
+          "files": [
+            {
+              "name": "nl.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/nl.ttpack.gz",
+              "git_sha1": "368a7f04eafa29fbf225485f72ab639b3508d523",
+              "size": 3381864,
+              "uncompressed_size": 4027684
+            },
+            {
+              "name": "nl_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/nl_in.ttpack.gz",
+              "git_sha1": "dda9a082eca5471e57d299a20ea2237d3ed2c61a",
+              "size": 7014683,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "nl_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/nl_out.ttpack.gz",
+              "git_sha1": "56f7e3f815ec0d735d7116f0f435c1034c17ad36",
+              "size": 7460399,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "cs",
+          "name": "Čeština (Czech)",
+          "files": [
+            {
+              "name": "cs.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/cs.ttpack.gz",
+              "git_sha1": "de216911a1daa2271bcfe8c2a36ed680a2b3274b",
+              "size": 3387294,
+              "uncompressed_size": 4037951
+            },
+            {
+              "name": "cs_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/cs_in.ttpack.gz",
+              "git_sha1": "23429d99d45266294e3a42340453189c68bbbd71",
+              "size": 7015393,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "cs_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/cs_out.ttpack.gz",
+              "git_sha1": "75bd12a62572128b9fd1e462825493a65b6fd86b",
+              "size": 7442849,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "th",
+          "name": "ไทย (Thai)",
+          "files": [
+            {
+              "name": "th.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/th.ttpack.gz",
+              "git_sha1": "65b636a4f36ded38bb6455a714a45dc02527afc4",
+              "size": 3412928,
+              "uncompressed_size": 4243230
+            },
+            {
+              "name": "th_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/th_in.ttpack.gz",
+              "git_sha1": "b38bc757e190aa71f0dcb9a65477b66851251cfe",
+              "size": 7017665,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "th_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/th_out.ttpack.gz",
+              "git_sha1": "98cdcaf8a72cfc8c37517184241c63d77ae6fc60",
+              "size": 7439551,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "el",
+          "name": "Ελληνικά (Greek)",
+          "files": [
+            {
+              "name": "el.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/el.ttpack.gz",
+              "git_sha1": "3130dab7aac6670c936d33f7f98a9ff096fe97d6",
+              "size": 3399769,
+              "uncompressed_size": 4160624
+            },
+            {
+              "name": "el_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/el_in.ttpack.gz",
+              "git_sha1": "8ee0cfb108f65fc632277b74f5cceee3852af024",
+              "size": 7019115,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "el_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/el_out.ttpack.gz",
+              "git_sha1": "4dbe87b1591ad7e8785a73ff7bb958e235be3300",
+              "size": 7450839,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "sk",
+          "name": "Slovenčina (Slovak)",
+          "files": [
+            {
+              "name": "sk.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sk.ttpack.gz",
+              "git_sha1": "120cff22b81137b6a67349b196a69557c72f56b1",
+              "size": 3385979,
+              "uncompressed_size": 4037543
+            },
+            {
+              "name": "sk_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sk_in.ttpack.gz",
+              "git_sha1": "43801adeffeafbcc4e10eaaf8b850ab4f7ed2c21",
+              "size": 7013771,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "sk_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sk_out.ttpack.gz",
+              "git_sha1": "1b742cbd7fb3e882b4bc02b7aa136ea793790dee",
+              "size": 7441522,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "bg",
+          "name": "Български (Bulgarian)",
+          "files": [
+            {
+              "name": "bg.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/bg.ttpack.gz",
+              "git_sha1": "67c6e367f00337ecf846704e8c51477be9c2e82a",
+              "size": 3399875,
+              "uncompressed_size": 4157017
+            },
+            {
+              "name": "bg_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/bg_in.ttpack.gz",
+              "git_sha1": "5f11d4bf71377b40dd97fa160d625e2f831b7869",
+              "size": 7016825,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "bg_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/bg_out.ttpack.gz",
+              "git_sha1": "170eb480ce5513e76f35308577f479fe8b0fcb86",
+              "size": 7441896,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "be",
+          "name": "Беларуская (Belarusian)",
+          "files": [
+            {
+              "name": "be.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/be.ttpack.gz",
+              "git_sha1": "59ebfa53a8eff24e4c1ad80dcd477cd3dd7a7886",
+              "size": 3406675,
+              "uncompressed_size": 4173213
+            },
+            {
+              "name": "be_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/be_in.ttpack.gz",
+              "git_sha1": "f54dd1480a5e323089105706de9d7a6085a028d2",
+              "size": 7012569,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "be_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/be_out.ttpack.gz",
+              "git_sha1": "5c678b31de29e340cff6037226a644603a8e2862",
+              "size": 7441474,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "hu",
+          "name": "Magyar (Hungarian)",
+          "files": [
+            {
+              "name": "hu.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hu.ttpack.gz",
+              "git_sha1": "d6e9d39e031fd50d9c81f6e02c4a30e9355b9e97",
+              "size": 3393430,
+              "uncompressed_size": 4048802
+            },
+            {
+              "name": "hu_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hu_in.ttpack.gz",
+              "git_sha1": "676146a25fb76673a7f9ec99dcf72a6c2077b301",
+              "size": 7015104,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "hu_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hu_out.ttpack.gz",
+              "git_sha1": "603a544695fc704cce892086f6f1f2a3c995efd1",
+              "size": 7460499,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "bn",
+          "name": "বাংলা (Bengali)",
+          "files": [
+            {
+              "name": "bn.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/bn.ttpack.gz",
+              "git_sha1": "7b8991c73217165a6b3af98a95d22c7e8eb5635f",
+              "size": 3404511,
+              "uncompressed_size": 4281692
+            },
+            {
+              "name": "bn_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/bn_in.ttpack.gz",
+              "git_sha1": "3206931d9b478cec665f57568ef3bdf89e34b03b",
+              "size": 7002511,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "bn_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/bn_out.ttpack.gz",
+              "git_sha1": "5446db2f0bd7a1a4e9180fb739c7ba607f9afa60",
+              "size": 7400232,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "km",
+          "name": "ខ្មែរ (Khmer)",
+          "files": [
+            {
+              "name": "km.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/km.ttpack.gz",
+              "git_sha1": "9d7ef69984b05e5d8229c54c3b2fe625ade609e6",
+              "size": 3419899,
+              "uncompressed_size": 4321660
+            },
+            {
+              "name": "km_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/km_in.ttpack.gz",
+              "git_sha1": "b4d736f849db26fdcec31e41b763fdaeebfff351",
+              "size": 7005980,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "km_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/km_out.ttpack.gz",
+              "git_sha1": "2992310040b588f6cad38e0dfaad622d46e95d1a",
+              "size": 7436735,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ms",
+          "name": "Bahasa Melayu (Malay)",
+          "files": [
+            {
+              "name": "ms.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ms.ttpack.gz",
+              "git_sha1": "4beafca0bc0b0e43df86022daf8b27dac35e0f0d",
+              "size": 3374283,
+              "uncompressed_size": 4015434
+            },
+            {
+              "name": "ms_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ms_in.ttpack.gz",
+              "git_sha1": "c96ee1874cb703f0353fb00a2f3521a7ce91242d",
+              "size": 7012281,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ms_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ms_out.ttpack.gz",
+              "git_sha1": "7da60ace5a81c409622be69999d394e90c80b508",
+              "size": 7399537,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "hi",
+          "name": "हिन्दी (Hindi)",
+          "files": [
+            {
+              "name": "hi.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hi.ttpack.gz",
+              "git_sha1": "9073a5249994cfc400659e9b0eb6a3f899ade1e6",
+              "size": 3403029,
+              "uncompressed_size": 4213352
+            },
+            {
+              "name": "hi_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hi_in.ttpack.gz",
+              "git_sha1": "2541c972f1cc234e158e52ba4f22a9915f1607b7",
+              "size": 7006245,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "hi_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hi_out.ttpack.gz",
+              "git_sha1": "bf09d775884a0c625d78e38ea7fa576738fd8d4c",
+              "size": 7438581,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "kk",
+          "name": "Қазақша (Kazakh)",
+          "files": [
+            {
+              "name": "kk.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/kk.ttpack.gz",
+              "git_sha1": "26f11049389d90453f2517bf49f371ea5bca734d",
+              "size": 3404135,
+              "uncompressed_size": 4164229
+            },
+            {
+              "name": "kk_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/kk_in.ttpack.gz",
+              "git_sha1": "34527bdc8de381ec5f96eac1d47205e6de81ff67",
+              "size": 7006090,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "kk_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/kk_out.ttpack.gz",
+              "git_sha1": "9568a0223f149006b01653e8433c3546aa5073db",
+              "size": 7400285,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "hr",
+          "name": "Hrvatski (Croatian)",
+          "files": [
+            {
+              "name": "hr.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hr.ttpack.gz",
+              "git_sha1": "3faf83ac87031d1691ec25bba380c9e8325a94cb",
+              "size": 3382127,
+              "uncompressed_size": 4035695
+            },
+            {
+              "name": "hr_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hr_in.ttpack.gz",
+              "git_sha1": "de294be4e552d7d45ff867c8ae6f0847d8c30af3",
+              "size": 7006960,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "hr_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hr_out.ttpack.gz",
+              "git_sha1": "4bc2e97bcfb3bed6fdf56c49d253fd6f76665f5a",
+              "size": 7440552,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "az",
+          "name": "Azərbaycan (Azerbaijani)",
+          "files": [
+            {
+              "name": "az.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/az.ttpack.gz",
+              "git_sha1": "38bfea28242df24a85d88d75b502bc09c97c7c44",
+              "size": 3396273,
+              "uncompressed_size": 4057066
+            },
+            {
+              "name": "az_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/az_in.ttpack.gz",
+              "git_sha1": "d1f795440852310a537c75f53a08f6dfa3ca6821",
+              "size": 7009167,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "az_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/az_out.ttpack.gz",
+              "git_sha1": "686baa9872bc8effff60033a27b9395badec6d0c",
+              "size": 7399683,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "tg",
+          "name": "Тоҷикӣ (Tajik)",
+          "files": [
+            {
+              "name": "tg.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tg.ttpack.gz",
+              "git_sha1": "cb0c1c58273e1fc3ba3fc3874a1adc205d223cb8",
+              "size": 3395179,
+              "uncompressed_size": 4149369
+            },
+            {
+              "name": "tg_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tg_in.ttpack.gz",
+              "git_sha1": "8d77ab418b2ef7a5e7686a39413433de2ea17dca",
+              "size": 7012117,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "tg_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tg_out.ttpack.gz",
+              "git_sha1": "367dd5bda720c340a382cc749527a1877a11b940",
+              "size": 7401382,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "am",
+          "name": "አማርኛ (Amharic)",
+          "files": [
+            {
+              "name": "am.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/am.ttpack.gz",
+              "git_sha1": "ad9abfae942c5a61b36ddc8cdedc3408b31922ef",
+              "size": 3388488,
+              "uncompressed_size": 4134647
+            },
+            {
+              "name": "am_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/am_in.ttpack.gz",
+              "git_sha1": "9d6235e36b1f1eec97446f6d28e0223ef85ab8e0",
+              "size": 7004920,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "am_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/am_out.ttpack.gz",
+              "git_sha1": "fcd84c79d1bf0c6565407fe63c61c7a903ef201d",
+              "size": 7455979,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "name": "Norsk (Norwegian)",
+          "files": [
+            {
+              "name": "no.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/no.ttpack.gz",
+              "git_sha1": "bb461cf698c809d78aea7a348199ba747bbae9cc",
+              "size": 3380034,
+              "uncompressed_size": 4017989
+            },
+            {
+              "name": "no_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/no_in.ttpack.gz",
+              "git_sha1": "bee3ece4214d23ec02642f06208b1291d6b8d590",
+              "size": 7010545,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "no_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/no_out.ttpack.gz",
+              "git_sha1": "99a2828fe95993b97ca9c7cb12a54ecd489fb63d",
+              "size": 7458621,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "sv",
+          "name": "Svenska (Swedish)",
+          "files": [
+            {
+              "name": "sv.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sv.ttpack.gz",
+              "git_sha1": "db813d9357296e7da1aa8ed5ba61dcf96d1954fd",
+              "size": 3386586,
+              "uncompressed_size": 4028314
+            },
+            {
+              "name": "sv_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sv_in.ttpack.gz",
+              "git_sha1": "2f123a196b5b8ba1a5a02cb0bff88d892dfc8ef9",
+              "size": 7013392,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "sv_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sv_out.ttpack.gz",
+              "git_sha1": "f6e93082385c2f2c8e60c84d852806747e052186",
+              "size": 7459740,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "fi",
+          "name": "Suomi (Finnish)",
+          "files": [
+            {
+              "name": "fi.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/fi.ttpack.gz",
+              "git_sha1": "d4a0793b9a2f035705cc72239795adafdef703b7",
+              "size": 3385707,
+              "uncompressed_size": 4035403
+            },
+            {
+              "name": "fi_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/fi_in.ttpack.gz",
+              "git_sha1": "92fc7e7fc2cb89efdf52e575372031f117e439ff",
+              "size": 7011030,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "fi_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/fi_out.ttpack.gz",
+              "git_sha1": "ebc6f896a5567d416964f2d01daeb41043729da7",
+              "size": 7457436,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "da",
+          "name": "Dansk (Danish)",
+          "files": [
+            {
+              "name": "da.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/da.ttpack.gz",
+              "git_sha1": "92baf02a7b443eb9fbfea4373068ff11b8bdd770",
+              "size": 3382438,
+              "uncompressed_size": 4026572
+            },
+            {
+              "name": "da_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/da_in.ttpack.gz",
+              "git_sha1": "b07fc34daa8a26afa8000b5177b6c9a5428fea4b",
+              "size": 7010287,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "da_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/da_out.ttpack.gz",
+              "git_sha1": "c88ccb183189308d712f9bc06081eb7ea2382ab9",
+              "size": 7458005,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ky",
+          "name": "Кыргызча (Kyrgyz)",
+          "files": [
+            {
+              "name": "ky.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ky.ttpack.gz",
+              "git_sha1": "31a0c5136e067a8175fa8f0bceca56aec33404cb",
+              "size": 3408270,
+              "uncompressed_size": 4181487
+            },
+            {
+              "name": "ky_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ky_in.ttpack.gz",
+              "git_sha1": "dd19f16b26ce0411e5633055004915c0f3d63418",
+              "size": 7010168,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ky_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ky_out.ttpack.gz",
+              "git_sha1": "9633ba6f22e7434f89a4044260332d38aa12ae84",
+              "size": 7398709,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "hy",
+          "name": "Հայերեն (Armenian)",
+          "files": [
+            {
+              "name": "hy.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hy.ttpack.gz",
+              "git_sha1": "b132ed22cc8cf92e94746d8cad129c01b6f94e31",
+              "size": 3405815,
+              "uncompressed_size": 4175742
+            },
+            {
+              "name": "hy_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hy_in.ttpack.gz",
+              "git_sha1": "fbf48a91a0a7189d6328d8f8ddeb66f1c4560a6a",
+              "size": 6992563,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "hy_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/hy_out.ttpack.gz",
+              "git_sha1": "c9864cd0d75f21e807e08e2d84b04b80d82c9e26",
+              "size": 7440826,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ca",
+          "name": "Català (Catalan)",
+          "files": [
+            {
+              "name": "ca.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ca.ttpack.gz",
+              "git_sha1": "6e79dbc9224f1b782998d8dd2426a7216f18ce2f",
+              "size": 3379207,
+              "uncompressed_size": 4029156
+            },
+            {
+              "name": "ca_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ca_in.ttpack.gz",
+              "git_sha1": "3ffdc14d42616167f5b00c973b3ed86d58d133b7",
+              "size": 7015160,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ca_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ca_out.ttpack.gz",
+              "git_sha1": "7c8e759ce33b7ffef5aa56d7f8809bee801f14d4",
+              "size": 7456974,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "bs",
+          "name": "Bosanski (Bosnian)",
+          "files": [
+            {
+              "name": "bs.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/bs.ttpack.gz",
+              "git_sha1": "7640c4b5cbb0999de0b75572df31d53a95324705",
+              "size": 3387367,
+              "uncompressed_size": 4033976
+            },
+            {
+              "name": "bs_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/bs_in.ttpack.gz",
+              "git_sha1": "ce33f7d0a68553b522914eaa6fd33db2a3a46ad6",
+              "size": 7009348,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "bs_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/bs_out.ttpack.gz",
+              "git_sha1": "130d045cff71afafef7cfb2d1d3468e80ed9dadb",
+              "size": 7440872,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "lt",
+          "name": "Lietuvių (Lithuanian)",
+          "files": [
+            {
+              "name": "lt.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/lt.ttpack.gz",
+              "git_sha1": "bfcf4bcd31adf0483d4940d34a3eb974f0dcba34",
+              "size": 3385021,
+              "uncompressed_size": 4038333
+            },
+            {
+              "name": "lt_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/lt_in.ttpack.gz",
+              "git_sha1": "da78ef8e84560fafabb34807f449748064cd8b91",
+              "size": 7009186,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "lt_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/lt_out.ttpack.gz",
+              "git_sha1": "8585d2088acb9e510c5be3e482c1f7ab2145fe38",
+              "size": 7440323,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ur",
+          "name": "اردو (Urdu)",
+          "files": [
+            {
+              "name": "ur.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ur.ttpack.gz",
+              "git_sha1": "25270e3f9992b5c88e5f3a10d15588af2855f3ed",
+              "size": 3383618,
+              "uncompressed_size": 4081456
+            },
+            {
+              "name": "ur_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ur_in.ttpack.gz",
+              "git_sha1": "bb5ede7c26bb5374dea290873ba95fd8a976a84c",
+              "size": 7011668,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ur_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ur_out.ttpack.gz",
+              "git_sha1": "2cd4d50449274472af067d87439ec6f2dde527d8",
+              "size": 7440682,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "mt",
+          "name": "Malti (Maltese)",
+          "files": [
+            {
+              "name": "mt.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mt.ttpack.gz",
+              "git_sha1": "5a413c604bcdd95a99a9d5390e28ba0789913ed0",
+              "size": 3383308,
+              "uncompressed_size": 4015025
+            },
+            {
+              "name": "mt_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mt_in.ttpack.gz",
+              "git_sha1": "6a6a684e76916869b07a154c5f1f0ab57f6314fd",
+              "size": 7009613,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "mt_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mt_out.ttpack.gz",
+              "git_sha1": "8f0a404ed0885f2a1b2ae115dfe71d8f16a5f75d",
+              "size": 7460085,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ka",
+          "name": "ქართული (Georgian)",
+          "files": [
+            {
+              "name": "ka.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ka.ttpack.gz",
+              "git_sha1": "04fa759518ecebc4d8ff70910c4375001f8f9957",
+              "size": 3402812,
+              "uncompressed_size": 4301187
+            },
+            {
+              "name": "ka_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ka_in.ttpack.gz",
+              "git_sha1": "279cb1023d2185784fd80d7eb7f46de62fec6f09",
+              "size": 6993384,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ka_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ka_out.ttpack.gz",
+              "git_sha1": "a559027e0d255b393d6e4999acb8767a55c7ca44",
+              "size": 7437504,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "sl",
+          "name": "Slovenščina (Slovenian)",
+          "files": [
+            {
+              "name": "sl.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sl.ttpack.gz",
+              "git_sha1": "049e80d7fb898878b0188e7024977feb998f78ea",
+              "size": 3380524,
+              "uncompressed_size": 4036402
+            },
+            {
+              "name": "sl_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sl_in.ttpack.gz",
+              "git_sha1": "0a36de2b2cc654650b93512ac821aaef4e24c13a",
+              "size": 7000951,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "sl_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sl_out.ttpack.gz",
+              "git_sha1": "074a523bcbf1155477ac34b24317e0cd1be6ccb9",
+              "size": 7438624,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "mn",
+          "name": "Монгол (Mongolian)",
+          "files": [
+            {
+              "name": "mn.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mn.ttpack.gz",
+              "git_sha1": "525306042f319abd8bd54203c459f53d753a8111",
+              "size": 3391663,
+              "uncompressed_size": 4109468
+            },
+            {
+              "name": "mn_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mn_in.ttpack.gz",
+              "git_sha1": "1a2bd7c31890dd3035a86ea0310d70f63e68d43b",
+              "size": 6980201,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "mn_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mn_out.ttpack.gz",
+              "git_sha1": "98e61f5d10df7ae54386f7571902235a7ba86935",
+              "size": 7438093,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "lv",
+          "name": "Latviešu (Latvian)",
+          "files": [
+            {
+              "name": "lv.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/lv.ttpack.gz",
+              "git_sha1": "35ad8123d2afe0e4189a2f0b4b2c64397c89c04e",
+              "size": 3386453,
+              "uncompressed_size": 4044211
+            },
+            {
+              "name": "lv_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/lv_in.ttpack.gz",
+              "git_sha1": "dd0201fcfb096b4c8f41f4539bd1d5f75c7fd98f",
+              "size": 6991830,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "lv_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/lv_out.ttpack.gz",
+              "git_sha1": "ce10af30a81303b9904b7881f12c6bb76e294ba8",
+              "size": 7439114,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "mk",
+          "name": "Македонски (Macedonian)",
+          "files": [
+            {
+              "name": "mk.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mk.ttpack.gz",
+              "git_sha1": "9fc0e5723d3e4e915ad578e4397cf52677138b59",
+              "size": 3401900,
+              "uncompressed_size": 4173342
+            },
+            {
+              "name": "mk_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mk_in.ttpack.gz",
+              "git_sha1": "2614ca377e3b98612a24403116fceea5a0fca36f",
+              "size": 7001455,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "mk_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mk_out.ttpack.gz",
+              "git_sha1": "5c8108d2619e2f0bef5c43a2fab1e99773196e3d",
+              "size": 7437898,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "af",
+          "name": "Afrikaans",
+          "files": [
+            {
+              "name": "af.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/af.ttpack.gz",
+              "git_sha1": "ca1886cfa7a84372bb7c2631cfa8529e8d778c24",
+              "size": 3378230,
+              "uncompressed_size": 4024416
+            },
+            {
+              "name": "af_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/af_in.ttpack.gz",
+              "git_sha1": "e01eb9c5a91fa2e557e14a3aca12b2269ce879c4",
+              "size": 7003444,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "af_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/af_out.ttpack.gz",
+              "git_sha1": "966ff27e1d6f771ae7c4285ef572d4ed585ce69d",
+              "size": 7457792,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "et",
+          "name": "Eesti (Estonian)",
+          "files": [
+            {
+              "name": "et.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/et.ttpack.gz",
+              "git_sha1": "e3398f4a727363f8be26952766f9fdee17c80764",
+              "size": 3384703,
+              "uncompressed_size": 4032280
+            },
+            {
+              "name": "et_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/et_in.ttpack.gz",
+              "git_sha1": "5f24f09af429b1cf97209dab903e77c094fa90cd",
+              "size": 7004381,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "et_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/et_out.ttpack.gz",
+              "git_sha1": "4728e7ee8c786dc0a94966967b80130c756e1ecc",
+              "size": 7453188,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "sq",
+          "name": "Shqip (Albanian)",
+          "files": [
+            {
+              "name": "sq.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sq.ttpack.gz",
+              "git_sha1": "595090426372f45ee9a2ca71bbc6e96f7e61fbc2",
+              "size": 3382852,
+              "uncompressed_size": 4039200
+            },
+            {
+              "name": "sq_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sq_in.ttpack.gz",
+              "git_sha1": "6efa2a08d29bf82e3b0e2b0a41ddb7deb30018cc",
+              "size": 7005426,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "sq_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/sq_out.ttpack.gz",
+              "git_sha1": "38b64c782362c6793d32d9d1fdd5077e098c3011",
+              "size": 7435064,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ku",
+          "name": "Kurdî (Kurdish)",
+          "files": [
+            {
+              "name": "ku.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ku.ttpack.gz",
+              "git_sha1": "ab1364f5d15619b190749531be6ee71302ae76ce",
+              "size": 3394550,
+              "uncompressed_size": 4078329
+            },
+            {
+              "name": "ku_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ku_in.ttpack.gz",
+              "git_sha1": "225c7407ce23bc50743031d481404f1e36842ca1",
+              "size": 6996873,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ku_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ku_out.ttpack.gz",
+              "git_sha1": "eb1475fb2a9d4d224b3d9844d4b1d80b7e39a634",
+              "size": 7399638,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "mr",
+          "name": "मराठी (Marathi)",
+          "files": [
+            {
+              "name": "mr.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mr.ttpack.gz",
+              "git_sha1": "62100926dcb48146e2f9d863e4458fb93b760dee",
+              "size": 3401585,
+              "uncompressed_size": 4255157
+            },
+            {
+              "name": "mr_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mr_in.ttpack.gz",
+              "git_sha1": "d265a4a2b44159aaf72f19ee62c381c22a2eddc7",
+              "size": 6991631,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "mr_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/mr_out.ttpack.gz",
+              "git_sha1": "600c2355a66fc032501c5f901cc9c288068fa50a",
+              "size": 7438991,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ta",
+          "name": "தமிழ் (Tamil)",
+          "files": [
+            {
+              "name": "ta.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ta.ttpack.gz",
+              "git_sha1": "8b34f3279e3c857edbf5b7c04b82a76da8467a48",
+              "size": 3396960,
+              "uncompressed_size": 4328850
+            },
+            {
+              "name": "ta_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ta_in.ttpack.gz",
+              "git_sha1": "f0a9103cd8b9b95c5081b7c090dfb23d48be1284",
+              "size": 6996051,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ta_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ta_out.ttpack.gz",
+              "git_sha1": "11dd367048f0a06e9088dd15f5f22a7ea274f6ab",
+              "size": 7401013,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "te",
+          "name": "తెలుగు (Telugu)",
+          "files": [
+            {
+              "name": "te.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/te.ttpack.gz",
+              "git_sha1": "fa6cb39aee667f8e4232abba44095eedeea2e102",
+              "size": 3405337,
+              "uncompressed_size": 4293516
+            },
+            {
+              "name": "te_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/te_in.ttpack.gz",
+              "git_sha1": "e98f8801cdab2fc6f865593dd70636dafc50cf56",
+              "size": 6998664,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "te_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/te_out.ttpack.gz",
+              "git_sha1": "4287d2b718e0236d93576e8034f262532493473f",
+              "size": 7398404,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ml",
+          "name": "മലയാളം (Malayalam)",
+          "files": [
+            {
+              "name": "ml.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ml.ttpack.gz",
+              "git_sha1": "91474da878186c3f34af38a583d59fde15d0cf6a",
+              "size": 3395453,
+              "uncompressed_size": 4332744
+            },
+            {
+              "name": "ml_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ml_in.ttpack.gz",
+              "git_sha1": "c2adaabd0962e3527a461afcf12226d471ca1dd2",
+              "size": 6999399,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ml_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ml_out.ttpack.gz",
+              "git_sha1": "31b167b65aeefb5883a571082de3860dec0e5fa3",
+              "size": 7398829,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "si",
+          "name": "සිංහල (Sinhala)",
+          "files": [
+            {
+              "name": "si.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/si.ttpack.gz",
+              "git_sha1": "800227557fddc90ce030fc526a53df5b921908f4",
+              "size": 3400159,
+              "uncompressed_size": 4240940
+            },
+            {
+              "name": "si_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/si_in.ttpack.gz",
+              "git_sha1": "1f8c9abed6e5eb448be3b41f5a40b25363391ae1",
+              "size": 6970604,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "si_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/si_out.ttpack.gz",
+              "git_sha1": "f141c808b189433dfbe4d07386309a18f5a15330",
+              "size": 7396488,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "tk",
+          "name": "Türkmençe (Turkmen)",
+          "files": [
+            {
+              "name": "tk.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tk.ttpack.gz",
+              "git_sha1": "745a140450f726c7674691ad98e6a013e9d57a63",
+              "size": 3380901,
+              "uncompressed_size": 4054035
+            },
+            {
+              "name": "tk_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tk_in.ttpack.gz",
+              "git_sha1": "5a5097f1f4371b5e74a50a81eacd9edb21adcb30",
+              "size": 6994813,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "tk_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tk_out.ttpack.gz",
+              "git_sha1": "2447aa8dc0bab3b2310db76c8623be244993ed32",
+              "size": 7392316,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "kn",
+          "name": "ಕನ್ನಡ (Kannada)",
+          "files": [
+            {
+              "name": "kn.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/kn.ttpack.gz",
+              "git_sha1": "9c5ca014685b18e232738623aa17fa97b2d636a6",
+              "size": 3396591,
+              "uncompressed_size": 4302792
+            },
+            {
+              "name": "kn_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/kn_in.ttpack.gz",
+              "git_sha1": "0713f509c07d87520d8c743eb73819476264eb67",
+              "size": 6993443,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "kn_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/kn_out.ttpack.gz",
+              "git_sha1": "269034f4b99dad36f04c9aa942b6c9b26cd0d416",
+              "size": 7398539,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "pa",
+          "name": "ਪੰਜਾਬੀ (Punjabi)",
+          "files": [
+            {
+              "name": "pa.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/pa.ttpack.gz",
+              "git_sha1": "5a1d93137f4cc9df2e88629e6862a9fa3dedab68",
+              "size": 3388779,
+              "uncompressed_size": 4180980
+            },
+            {
+              "name": "pa_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/pa_in.ttpack.gz",
+              "git_sha1": "1c15f6cd18d9dcc433c1ba7de28594a76d796e7f",
+              "size": 6986550,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "pa_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/pa_out.ttpack.gz",
+              "git_sha1": "68e07f905af8203d2538793e01cb93d3a3330ce7",
+              "size": 7437529,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "gu",
+          "name": "ગુજરાતી (Gujarati)",
+          "files": [
+            {
+              "name": "gu.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/gu.ttpack.gz",
+              "git_sha1": "59022d26ac6d9f31e86eeaa7fece6fcbb50482fb",
+              "size": 3392050,
+              "uncompressed_size": 4211821
+            },
+            {
+              "name": "gu_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/gu_in.ttpack.gz",
+              "git_sha1": "aab42abceba96b73c0c1db4b0ab24ebb754153d3",
+              "size": 6988932,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "gu_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/gu_out.ttpack.gz",
+              "git_sha1": "c823472538ad2ba06704b6729a47d9944ab1709c",
+              "size": 7436269,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "or",
+          "name": "ଓଡ଼ିଆ (Odia)",
+          "files": [
+            {
+              "name": "or.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/or.ttpack.gz",
+              "git_sha1": "a56734b25fdc5ee419836bafe8176d7952e09749",
+              "size": 3410192,
+              "uncompressed_size": 4265281
+            },
+            {
+              "name": "or_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/or_in.ttpack.gz",
+              "git_sha1": "b4acc96ecced658dcadacbdc8646504765f54817",
+              "size": 6990995,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "or_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/or_out.ttpack.gz",
+              "git_sha1": "81d5739f3d74d549df788b55ad019ea6e6cd7a62",
+              "size": 7396038,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "as",
+          "name": "অসমীয়া (Assamese)",
+          "files": [
+            {
+              "name": "as.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/as.ttpack.gz",
+              "git_sha1": "d3a526c18b0a68cbb87d7db7f29b758cb5d5ce27",
+              "size": 3391238,
+              "uncompressed_size": 4254860
+            },
+            {
+              "name": "as_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/as_in.ttpack.gz",
+              "git_sha1": "17d9e7147e706501631a15f166d6345d9ab75ada",
+              "size": 6992767,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "as_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/as_out.ttpack.gz",
+              "git_sha1": "e6bd3ffd9dba210409fee28ad0510acf8747b202",
+              "size": 7397627,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "lo",
+          "name": "ລາວ (Lao)",
+          "files": [
+            {
+              "name": "lo.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/lo.ttpack.gz",
+              "git_sha1": "02924904c6adfdbfd5fd464846bf468ad4f35367",
+              "size": 3415249,
+              "uncompressed_size": 4297702
+            },
+            {
+              "name": "lo_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/lo_in.ttpack.gz",
+              "git_sha1": "67cb154e0d2c52a3f92b15cd6ef981707ae3fb41",
+              "size": 6996360,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "lo_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/lo_out.ttpack.gz",
+              "git_sha1": "6012ea5de5e2d2ede7b620e577348d2cf5e37acf",
+              "size": 7429619,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "is",
+          "name": "Íslenska (Icelandic)",
+          "files": [
+            {
+              "name": "is.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/is.ttpack.gz",
+              "git_sha1": "b70b96c702a014b3dd2058733a009a18c9ea7e24",
+              "size": 3386910,
+              "uncompressed_size": 4034061
+            },
+            {
+              "name": "is_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/is_in.ttpack.gz",
+              "git_sha1": "5966f48d5ae4f44e7e8b90f9eb9e237013027b56",
+              "size": 7007167,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "is_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/is_out.ttpack.gz",
+              "git_sha1": "a85ae27b749da8ae44c9dfd0bab3ded47f240d55",
+              "size": 7455732,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "tt",
+          "name": "Татарча (Tatar)",
+          "files": [
+            {
+              "name": "tt.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tt.ttpack.gz",
+              "git_sha1": "25946591f914bb6057e79366affe14342e8d4d30",
+              "size": 3396973,
+              "uncompressed_size": 4154223
+            },
+            {
+              "name": "tt_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tt_in.ttpack.gz",
+              "git_sha1": "cb0c2e236c0a2a47dc9ed2ea333adb5019bb2beb",
+              "size": 7001421,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "tt_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tt_out.ttpack.gz",
+              "git_sha1": "18cea6cc98a2e94ed2f29450ec56279bb96311ac",
+              "size": 7395558,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ba",
+          "name": "Башҡортса (Bashkir)",
+          "files": [
+            {
+              "name": "ba.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ba.ttpack.gz",
+              "git_sha1": "ceeb6f759a27794e72fd119f7660454ef5bef47d",
+              "size": 3404025,
+              "uncompressed_size": 4165562
+            },
+            {
+              "name": "ba_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ba_in.ttpack.gz",
+              "git_sha1": "feb6d23ddd6c3a77e34ebb403e119c340dc2843f",
+              "size": 6998651,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ba_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ba_out.ttpack.gz",
+              "git_sha1": "1c3a04798543c383c683103c3f5918d0cf50e193",
+              "size": 7395407,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "yue",
+          "name": "粵語 (Cantonese)",
+          "files": [
+            {
+              "name": "yue.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/yue.ttpack.gz",
+              "git_sha1": "2797e6b38eed5b5a0d88acb598699205c7614518",
+              "size": 3371774,
+              "uncompressed_size": 3958626
+            },
+            {
+              "name": "yue_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/yue_in.ttpack.gz",
+              "git_sha1": "238a14d4fdfe8b0e23e01deb5daa1f4fe6571993",
+              "size": 6975699,
+              "uncompressed_size": 8017376
+            },
+            {
+              "name": "yue_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/yue_out.ttpack.gz",
+              "git_sha1": "1b001ae3916cb7e01aafbf5ab95333fda9eddc8d",
+              "size": 7418168,
+              "uncompressed_size": 8545109
+            }
+          ]
+        },
+        {
+          "id": "tl",
+          "name": "Tagalog (Filipino)",
+          "files": [
+            {
+              "name": "tl.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tl.ttpack.gz",
+              "git_sha1": "2fce735c8d4980b9d00f6d6862c52ae64616db51",
+              "size": 3377164,
+              "uncompressed_size": 4022886
+            },
+            {
+              "name": "tl_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tl_in.ttpack.gz",
+              "git_sha1": "51b4123e060679afcbf6483520a46dda96b0669e",
+              "size": 7002192,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "tl_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/tl_out.ttpack.gz",
+              "git_sha1": "d118a1c644d92f70a7bf3a6bd391846c9b1fc296",
+              "size": 7400382,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "gl",
+          "name": "Galego (Galician)",
+          "files": [
+            {
+              "name": "gl.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/gl.ttpack.gz",
+              "git_sha1": "70c98152cf738be4ddabcdcceabae8d9315bbe80",
+              "size": 3377528,
+              "uncompressed_size": 4037140
+            },
+            {
+              "name": "gl_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/gl_in.ttpack.gz",
+              "git_sha1": "394e648db54be2dd4469a3402e699047bb136bd5",
+              "size": 7003343,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "gl_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/gl_out.ttpack.gz",
+              "git_sha1": "9c3e8199c1636247b3f006d263cda01faae5d69d",
+              "size": 7451432,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "so",
+          "name": "Soomaali (Somali)",
+          "files": [
+            {
+              "name": "so.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/so.ttpack.gz",
+              "git_sha1": "7162cf8a832b682a2a7ce3675ea066f69a5d6056",
+              "size": 3379146,
+              "uncompressed_size": 4034120
+            },
+            {
+              "name": "so_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/so_in.ttpack.gz",
+              "git_sha1": "fe709315d455e132944f77b531df80210fe78d65",
+              "size": 6988760,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "so_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/so_out.ttpack.gz",
+              "git_sha1": "d7da2448f379ef522d5036cab7f744cd917cbccf",
+              "size": 7456041,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "cy",
+          "name": "Cymraeg (Welsh)",
+          "files": [
+            {
+              "name": "cy.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/cy.ttpack.gz",
+              "git_sha1": "c92c7b93370d2dbc422a3b575e5bc3184274f951",
+              "size": 3378920,
+              "uncompressed_size": 4033237
+            },
+            {
+              "name": "cy_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/cy_in.ttpack.gz",
+              "git_sha1": "bda2189872ae85bdde2c26debd3b2a6257f0c918",
+              "size": 6991859,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "cy_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/cy_out.ttpack.gz",
+              "git_sha1": "784d7278dcbc689ffc2fcd223bebdbb133107a35",
+              "size": 7419051,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "jv",
+          "name": "Basa Jawa (Javanese)",
+          "files": [
+            {
+              "name": "jv.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/jv.ttpack.gz",
+              "git_sha1": "b0e070f74a99926cdbf96ee18f7409d38e65ba8d",
+              "size": 3369059,
+              "uncompressed_size": 4015667
+            },
+            {
+              "name": "jv_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/jv_in.ttpack.gz",
+              "git_sha1": "6ccf2d4d15e27c4e0521ad89e2c34df9a54dce5e",
+              "size": 6999443,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "jv_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/jv_out.ttpack.gz",
+              "git_sha1": "24d69560b694d471589f4645cc5981b02593994d",
+              "size": 7398668,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ps",
+          "name": "پښتو (Pashto)",
+          "files": [
+            {
+              "name": "ps.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ps.ttpack.gz",
+              "git_sha1": "15c62d53259c441ed7dbf8c2ad820f39573bf7aa",
+              "size": 3389734,
+              "uncompressed_size": 4099245
+            },
+            {
+              "name": "ps_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ps_in.ttpack.gz",
+              "git_sha1": "319fc104146ac346806301c71bccf98055039e61",
+              "size": 7001597,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ps_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ps_out.ttpack.gz",
+              "git_sha1": "6b08b6c7ab0487fb7fb43e349895bc995a122068",
+              "size": 7436460,
+              "uncompressed_size": 8545108
+            }
+          ]
+        },
+        {
+          "id": "ne",
+          "name": "नेपाली (Nepali)",
+          "files": [
+            {
+              "name": "ne.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ne.ttpack.gz",
+              "git_sha1": "9e4d2ddb2394f87e87d8fa6577e013918536fe02",
+              "size": 3403907,
+              "uncompressed_size": 4260663
+            },
+            {
+              "name": "ne_in.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ne_in.ttpack.gz",
+              "git_sha1": "b005333756be7b627aeaa930d4de985c7153bc7e",
+              "size": 6997796,
+              "uncompressed_size": 8017375
+            },
+            {
+              "name": "ne_out.ttpack",
+              "url": "https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/ne_out.ttpack.gz",
+              "git_sha1": "628a7f3428b04f0218a032335ddc415fd2403381",
+              "size": 7435864,
+              "uncompressed_size": 8545108
+            }
+          ]
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": true
+    }
+  ],
+  "params": {
+    "source_lang": {
+      "type": "enum",
+      "default": "fa",
+      "options": [
+        "en",
+        "ru",
+        "zh",
+        "uk",
+        "uz",
+        "es",
+        "ar",
+        "fa",
+        "tr",
+        "de",
+        "fr",
+        "vi",
+        "id",
+        "ko",
+        "pt",
+        "it",
+        "pl",
+        "he",
+        "ja",
+        "sr",
+        "my",
+        "ro",
+        "nl",
+        "cs",
+        "th",
+        "el",
+        "sk",
+        "bg",
+        "be",
+        "hu",
+        "bn",
+        "km",
+        "ms",
+        "hi",
+        "kk",
+        "hr",
+        "az",
+        "tg",
+        "am",
+        "no",
+        "sv",
+        "fi",
+        "da",
+        "ky",
+        "hy",
+        "ca",
+        "bs",
+        "lt",
+        "ur",
+        "mt",
+        "ka",
+        "sl",
+        "mn",
+        "lv",
+        "mk",
+        "af",
+        "et",
+        "sq",
+        "ku",
+        "mr",
+        "ta",
+        "te",
+        "ml",
+        "si",
+        "tk",
+        "kn",
+        "pa",
+        "gu",
+        "or",
+        "as",
+        "lo",
+        "is",
+        "tt",
+        "ba",
+        "yue",
+        "tl",
+        "gl",
+        "so",
+        "cy",
+        "jv",
+        "ps",
+        "ne"
+      ],
+      "option_labels": {
+        "en": "English",
+        "ru": "Русский (Russian)",
+        "zh": "中文 (Chinese)",
+        "uk": "Українська (Ukrainian)",
+        "uz": "Oʼzbekcha (Uzbek)",
+        "es": "Español (Spanish)",
+        "ar": "العربية (Arabic)",
+        "fa": "فارسی (Persian)",
+        "tr": "Türkçe (Turkish)",
+        "de": "Deutsch (German)",
+        "fr": "Français (French)",
+        "vi": "Tiếng Việt (Vietnamese)",
+        "id": "Bahasa Indonesia",
+        "ko": "한국어 (Korean)",
+        "pt": "Português (Portuguese)",
+        "it": "Italiano (Italian)",
+        "pl": "Polski (Polish)",
+        "he": "עברית (Hebrew)",
+        "ja": "日本語 (Japanese)",
+        "sr": "Српски (Serbian)",
+        "my": "မြန်မာ (Burmese)",
+        "ro": "Română (Romanian)",
+        "nl": "Nederlands (Dutch)",
+        "cs": "Čeština (Czech)",
+        "th": "ไทย (Thai)",
+        "el": "Ελληνικά (Greek)",
+        "sk": "Slovenčina (Slovak)",
+        "bg": "Български (Bulgarian)",
+        "be": "Беларуская (Belarusian)",
+        "hu": "Magyar (Hungarian)",
+        "bn": "বাংলা (Bengali)",
+        "km": "ខ្មែរ (Khmer)",
+        "ms": "Bahasa Melayu (Malay)",
+        "hi": "हिन्दी (Hindi)",
+        "kk": "Қазақша (Kazakh)",
+        "hr": "Hrvatski (Croatian)",
+        "az": "Azərbaycan (Azerbaijani)",
+        "tg": "Тоҷикӣ (Tajik)",
+        "am": "አማርኛ (Amharic)",
+        "no": "Norsk (Norwegian)",
+        "sv": "Svenska (Swedish)",
+        "fi": "Suomi (Finnish)",
+        "da": "Dansk (Danish)",
+        "ky": "Кыргызча (Kyrgyz)",
+        "hy": "Հայերեն (Armenian)",
+        "ca": "Català (Catalan)",
+        "bs": "Bosanski (Bosnian)",
+        "lt": "Lietuvių (Lithuanian)",
+        "ur": "اردو (Urdu)",
+        "mt": "Malti (Maltese)",
+        "ka": "ქართული (Georgian)",
+        "sl": "Slovenščina (Slovenian)",
+        "mn": "Монгол (Mongolian)",
+        "lv": "Latviešu (Latvian)",
+        "mk": "Македонски (Macedonian)",
+        "af": "Afrikaans",
+        "et": "Eesti (Estonian)",
+        "sq": "Shqip (Albanian)",
+        "ku": "Kurdî (Kurdish)",
+        "mr": "मराठी (Marathi)",
+        "ta": "தமிழ் (Tamil)",
+        "te": "తెలుగు (Telugu)",
+        "ml": "മലയാളം (Malayalam)",
+        "si": "සිංහල (Sinhala)",
+        "tk": "Türkmençe (Turkmen)",
+        "kn": "ಕನ್ನಡ (Kannada)",
+        "pa": "ਪੰਜਾਬੀ (Punjabi)",
+        "gu": "ગુજરાતી (Gujarati)",
+        "or": "ଓଡ଼ିଆ (Odia)",
+        "as": "অসমীয়া (Assamese)",
+        "lo": "ລາວ (Lao)",
+        "is": "Íslenska (Icelandic)",
+        "tt": "Татарча (Tatar)",
+        "ba": "Башҡортса (Bashkir)",
+        "yue": "粵語 (Cantonese)",
+        "tl": "Tagalog (Filipino)",
+        "gl": "Galego (Galician)",
+        "so": "Soomaali (Somali)",
+        "cy": "Cymraeg (Welsh)",
+        "jv": "Basa Jawa (Javanese)",
+        "ps": "پښتو (Pashto)",
+        "ne": "नेपाली (Nepali)"
+      },
+      "label": "زبان مبدأ",
+      "description": "زبان متن ورودی"
+    },
+    "target_lang": {
+      "type": "enum",
+      "default": "en",
+      "options": [
+        "en",
+        "ru",
+        "zh",
+        "uk",
+        "uz",
+        "es",
+        "ar",
+        "fa",
+        "tr",
+        "de",
+        "fr",
+        "vi",
+        "id",
+        "ko",
+        "pt",
+        "it",
+        "pl",
+        "he",
+        "ja",
+        "sr",
+        "my",
+        "ro",
+        "nl",
+        "cs",
+        "th",
+        "el",
+        "sk",
+        "bg",
+        "be",
+        "hu",
+        "bn",
+        "km",
+        "ms",
+        "hi",
+        "kk",
+        "hr",
+        "az",
+        "tg",
+        "am",
+        "no",
+        "sv",
+        "fi",
+        "da",
+        "ky",
+        "hy",
+        "ca",
+        "bs",
+        "lt",
+        "ur",
+        "mt",
+        "ka",
+        "sl",
+        "mn",
+        "lv",
+        "mk",
+        "af",
+        "et",
+        "sq",
+        "ku",
+        "mr",
+        "ta",
+        "te",
+        "ml",
+        "si",
+        "tk",
+        "kn",
+        "pa",
+        "gu",
+        "or",
+        "as",
+        "lo",
+        "is",
+        "tt",
+        "ba",
+        "yue",
+        "tl",
+        "gl",
+        "so",
+        "cy",
+        "jv",
+        "ps",
+        "ne"
+      ],
+      "option_labels": {
+        "en": "English",
+        "ru": "Русский (Russian)",
+        "zh": "中文 (Chinese)",
+        "uk": "Українська (Ukrainian)",
+        "uz": "Oʼzbekcha (Uzbek)",
+        "es": "Español (Spanish)",
+        "ar": "العربية (Arabic)",
+        "fa": "فارسی (Persian)",
+        "tr": "Türkçe (Turkish)",
+        "de": "Deutsch (German)",
+        "fr": "Français (French)",
+        "vi": "Tiếng Việt (Vietnamese)",
+        "id": "Bahasa Indonesia",
+        "ko": "한국어 (Korean)",
+        "pt": "Português (Portuguese)",
+        "it": "Italiano (Italian)",
+        "pl": "Polski (Polish)",
+        "he": "עברית (Hebrew)",
+        "ja": "日本語 (Japanese)",
+        "sr": "Српски (Serbian)",
+        "my": "မြန်မာ (Burmese)",
+        "ro": "Română (Romanian)",
+        "nl": "Nederlands (Dutch)",
+        "cs": "Čeština (Czech)",
+        "th": "ไทย (Thai)",
+        "el": "Ελληνικά (Greek)",
+        "sk": "Slovenčina (Slovak)",
+        "bg": "Български (Bulgarian)",
+        "be": "Беларуская (Belarusian)",
+        "hu": "Magyar (Hungarian)",
+        "bn": "বাংলা (Bengali)",
+        "km": "ខ្មែរ (Khmer)",
+        "ms": "Bahasa Melayu (Malay)",
+        "hi": "हिन्दी (Hindi)",
+        "kk": "Қазақша (Kazakh)",
+        "hr": "Hrvatski (Croatian)",
+        "az": "Azərbaycan (Azerbaijani)",
+        "tg": "Тоҷикӣ (Tajik)",
+        "am": "አማርኛ (Amharic)",
+        "no": "Norsk (Norwegian)",
+        "sv": "Svenska (Swedish)",
+        "fi": "Suomi (Finnish)",
+        "da": "Dansk (Danish)",
+        "ky": "Кыргызча (Kyrgyz)",
+        "hy": "Հայերեն (Armenian)",
+        "ca": "Català (Catalan)",
+        "bs": "Bosanski (Bosnian)",
+        "lt": "Lietuvių (Lithuanian)",
+        "ur": "اردو (Urdu)",
+        "mt": "Malti (Maltese)",
+        "ka": "ქართული (Georgian)",
+        "sl": "Slovenščina (Slovenian)",
+        "mn": "Монгол (Mongolian)",
+        "lv": "Latviešu (Latvian)",
+        "mk": "Македонски (Macedonian)",
+        "af": "Afrikaans",
+        "et": "Eesti (Estonian)",
+        "sq": "Shqip (Albanian)",
+        "ku": "Kurdî (Kurdish)",
+        "mr": "मराठी (Marathi)",
+        "ta": "தமிழ் (Tamil)",
+        "te": "తెలుగు (Telugu)",
+        "ml": "മലയാളം (Malayalam)",
+        "si": "සිංහල (Sinhala)",
+        "tk": "Türkmençe (Turkmen)",
+        "kn": "ಕನ್ನಡ (Kannada)",
+        "pa": "ਪੰਜਾਬੀ (Punjabi)",
+        "gu": "ગુજરાતી (Gujarati)",
+        "or": "ଓଡ଼ିଆ (Odia)",
+        "as": "অসমীয়া (Assamese)",
+        "lo": "ລາວ (Lao)",
+        "is": "Íslenska (Icelandic)",
+        "tt": "Татарча (Tatar)",
+        "ba": "Башҡортса (Bashkir)",
+        "yue": "粵語 (Cantonese)",
+        "tl": "Tagalog (Filipino)",
+        "gl": "Galego (Galician)",
+        "so": "Soomaali (Somali)",
+        "cy": "Cymraeg (Welsh)",
+        "jv": "Basa Jawa (Javanese)",
+        "ps": "پښتو (Pashto)",
+        "ne": "नेपाली (Nepali)"
+      },
+      "label": "زبان مقصد",
+      "description": "زبان متن خروجی"
+    },
+    "formality": {
+      "type": "enum",
+      "default": "auto",
+      "options": [
+        "auto",
+        "informal",
+        "formal",
+        "plural_you"
+      ],
+      "option_labels": {
+        "auto": "خودکار",
+        "informal": "غیررسمی",
+        "formal": "رسمی",
+        "plural_you": "جمع خطاب (شما)"
+      },
+      "label": "لحن و صیغهٔ خطاب"
+    },
+    "speaker_gender": {
+      "type": "enum",
+      "default": "auto",
+      "options": [
+        "auto",
+        "female",
+        "male"
+      ],
+      "option_labels": {
+        "auto": "خودکار",
+        "female": "زن",
+        "male": "مرد"
+      },
+      "label": "جنسیت گوینده (من)"
+    },
+    "addressee_gender": {
+      "type": "enum",
+      "default": "auto",
+      "options": [
+        "auto",
+        "female",
+        "male"
+      ],
+      "option_labels": {
+        "auto": "خودکار",
+        "female": "زن",
+        "male": "مرد"
+      },
+      "label": "جنسیت مخاطب (تو/شما)"
+    },
+    "variant": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 7,
+      "label": "گونهٔ منطقه‌ای/خطی (variant)",
+      "description": "کد گونهٔ منطقه‌ای یا خطی مقصد (۰ پیش‌فرض)؛ فقط برای زبان‌هایی که گونه دارند.",
+      "advanced": true
+    },
+    "beam": {
+      "type": "integer",
+      "default": 4,
+      "min": 1,
+      "max": 8,
+      "label": "beam",
+      "description": "عرض beam در بازرمزگشایی؛ ۱ یعنی حریصانه (سریع‌ترین)."
+    },
+    "length_penalty": {
+      "type": "number",
+      "default": 0.6,
+      "min": 0,
+      "max": 2,
+      "label": "جریمهٔ طول (length_penalty)",
+      "advanced": true
+    },
+    "max_tokens_per_chunk": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 512,
+      "label": "حداکثر توکن هر قطعه",
+      "description": "۰ یعنی خودکار.",
+      "advanced": true
+    },
+    "html": {
+      "type": "boolean",
+      "default": false,
+      "label": "پشتیبانی از تگ‌های HTML/تلگرام",
+      "description": "تگ‌های مجاز مثل b/i/a/code را حفظ و ترجمه می‌کند."
+    },
+    "threads": {
+      "type": "integer",
+      "default": 4,
+      "min": 1,
+      "max": 16,
+      "label": "تعداد thread",
+      "description": "تعداد threadهای CPU برای ترجمه.",
+      "advanced": true
+    }
+  }
+}
