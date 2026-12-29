@@ -18,6 +18,7 @@
 | Bina-0.4-Microscopy-Rust (ریپوی هسته OCR) | https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust | `main` = `126d4cc09035b60b204cdb08fa1e68588fa36b8e` (2026-11-30) | CC BY-NC 4.0 |
 | llama.cpp | https://github.com/ggml-org/llama.cpp | سورس همراه crate `llama-cpp-sys-2` نسخه 0.1.161 (از `utilityai/llama-cpp-rs` commit `e7af607ebd5ec2932709ef918c17cca2f9b0fce4`) | MIT |
 | llama-cpp-rs (`llama-cpp-2`) | https://github.com/utilityai/llama-cpp-rs | commit `e7af607ebd5ec2932709ef918c17cca2f9b0fce4` (crate `=0.1.161`) | MIT OR Apache-2.0 |
+| tinytranslate | https://github.com/dkaraush/tinytranslate | commit `7a5531ca12c0712394664dd7dc9f94d888c9a6c5` (crate 0.2.0) | Apache-2.0 |
 
 ## ۲. مدل‌ها و فایل‌های باینری
 
@@ -106,6 +107,15 @@ URL پایه: `https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust/resolve/1
 
 هسته `llm-api` مدلی از manifest ندارد و به سرور OpenAI-compatible انتخاب کاربر (محلی مثل Ollama/llama.cpp server یا API ابری) وصل می‌شود. مدل‌های API (endpoint، نام مدل و کلید) از تب «از API» صفحه `/models` به‌عنوان مدل سفارشی همان هسته تعریف و در `installed_models.config_json` ذخیره می‌شوند؛ `base_url`، `model_name` و `api_key` همچنان در تنظیمات هر هسته هم قابل ذخیره به‌عنوان پیش‌فرض هستند.
 
+### Translate (TinyTranslate commit `7a5531ca12c0712394664dd7dc9f94d888c9a6c5`)
+
+مدل‌ها در git نیستند و فقط با کلیک کاربر در صفحه `/models` دانلود می‌شوند. فایل‌های منبع gzip از `https://raw.githubusercontent.com/dkaraush/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models/<name>.ttpack.gz` گرفته می‌شوند و در manifest با `git_sha1` (git blob sha1 فایل gzip)، `size` (حجم gzip) و `uncompressed_size` (حجم `.ttpack` بازشده از gzip trailer) ثبت شده‌اند؛ فایل‌های مقصد `.ttpack` باز می‌شوند.
+
+- مدل پیش‌فرض `fa-de-en`: `core.ttpack` (منبع `core.ttpack.gz`، ۲۵٬۴۱۷٬۲۹۷ بایت) + سه فایل هر یک از زبان‌های `fa`، `de`، `en` (۱۰ فایل).
+- ۷۹ زبان دیگر (پس از `fa`، `de`، `en`) به‌عنوان addon با سه فایل `<lang>.ttpack`، `<lang>_in.ttpack` و `<lang>_out.ttpack` در manifest هستند؛ فهرست کامل و حجم‌ها در `engines/tinytranslate/engine.json` است.
+- کد crate: `tinytranslate` 0.2.0، Apache-2.0؛ مدل‌ها و خود کتابخانه طبق README بالا Apache-2.0 هستند.
+- تست اختیاری با مدل واقعی وقتی `AVAKIT_TEST_TINYTRANSLATE_DIR` تنظیم باشد (بدون دانلود خودکار در تست‌ها).
+
 ### PDFium (`bblanchon/pdfium-binaries` release `chromium/8230`، بدون V8)
 
 در نسخه ۱ (وب‌اپ محلی لینوکس) رندر PDF در host پایتون با `pypdfium2` انجام می‌شود. `pypdfium2` 5.16.0 (BSD-3-Clause/Apache-2.0، https://pypi.org/project/pypdfium2/) PDFium را داخل wheel خود دارد؛ wheel لینوکس: `pypdfium2-5.16.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl` (4,119,012 بایت، sha256 `0e3db86fab2a61f32fee081bad893fd7935bf2ff48f1dadd4d38d53d27058e75`). در این محیط نصب نیست (`pip install pypdfium2`).
@@ -131,6 +141,7 @@ URL پایه: `https://huggingface.co/Reza2kn/Bina-0.4-Microscopy-Rust/resolve/1
 | `sherpa-onnx-sys` | 2.0.4 (لینوکس: `https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-x64-static-lib.tar.bz2`، 25,417,761 بایت، sha256 `26b2dcc7d07885bf3d0662c656bd6f8bdd24f83dad024fead68b1571aba052ed`) | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx |
 | `ort` | `=2.0.0-rc.15` | Apache-2.0 یا MIT (بررسی در کارت ۱۶) | https://github.com/pykeio/ort |
 | `llama-cpp-2` / `llama-cpp-sys-2` | `=0.1.161` (پین‌شده در `engines/llama/Cargo.toml`) | MIT OR Apache-2.0 | https://github.com/utilityai/llama-cpp-rs |
+| `tinytranslate` | 0.2.0 (git commit `7a5531ca12c0712394664dd7dc9f94d888c9a6c5`) | Apache-2.0 | https://github.com/dkaraush/tinytranslate |
 | `ureq` | 3.x (با feature `rustls`) | MIT OR Apache-2.0 | https://github.com/algesten/ureq |
 | `summarize-common` | محلی (`crates/summarize-common`) | GPL-3.0-or-later | همین ریپو (chunking و map-reduce برای هسته‌های summarize) |
 | ~~`rubato`~~ | حذف شد (به جای آن ffmpeg در host پایتون) | — | — |

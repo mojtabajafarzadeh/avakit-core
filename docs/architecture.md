@@ -4,19 +4,20 @@
 
 ## ۱. نمای کلی (Context)
 
-`avakit` یک وب‌اپ محلی آفلاین است (سرور روی لینوکس/WSL اجرا می‌شود و UI در مرورگر باز می‌شود) که پنج بخش پردازش محلی دارد:
+`avakit` یک وب‌اپ محلی آفلاین است (سرور روی لینوکس/WSL اجرا می‌شود و UI در مرورگر باز می‌شود) که شش بخش پردازش محلی دارد:
 - **STT** (تبدیل گفتار به متن + زمان‌بندی)
 - **TTS** (تبدیل متن به گفتار)
 - **Denoise** (حذف نویز از صوت)
 - **OCR** (خواندن متن از تصویر/PDF)
 - **Summarize** (خلاصه‌سازی متن با API سازگار با OpenAI یا llama.cpp داخلی)
+- **Translate** (ترجمهٔ محلی متن با TinyTranslate و بسته‌های زبانی)
 
 هر بخش یک **هسته (engine)** است که به صورت **پروسه جدا (sidecar)** اجرا می‌شود. Host (Python + FastAPI + WebSocket + SQLite) هیچ کتابخانه inference را link یا import نمی‌کند. UI (React در مرورگر) هیچ منطق مخصوص هسته‌ای ندارد و فقط از manifest هر هسته برای ساخت فرم‌ها استفاده می‌کند.
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
 │  React UI (avakit app: apps/web/src) ── HTTP REST + WebSocket ──┐│
-│  /stt /denoise /tts /ocr /summarize /pipelines /library /models /settings /notices ││
+│  /stt /denoise /tts /ocr /summarize /translate /pipelines /library /models /settings /notices ││
 └──────────────────────────────┬─────────────────────────────────────┘│
                                │
 ┌──────────────────────────────▼─────────────────────────────────────┐
@@ -31,7 +32,7 @@
    ┌───────────────────────────┼───────────────────────────┬────────┐
    ▼                           ▼                           ▼        ▼
 engine-tinyasr  (stt)   engine-pokka (tts)   engine-dpdfnet (denoise)  engine-bina (ocr)
-engine-llm-api / engine-llama (summarize)
+engine-llm-api / engine-llama (summarize)   engine-tinytranslate (translate)
    (process per engine, manifest engine.json, models on disk)
 ```
 
@@ -195,7 +196,7 @@ CREATE TABLE artifacts(
 - پیاده‌سازی: `python/avakit/infrastructure/db.py` (sqlite3، migration با `PRAGMA user_version=1`) و `python/avakit/infrastructure/artifact_store.py`.
 - جدول `artifacts` علاوه بر ستون‌های PLAN، ستون‌های افزودنی `job_id TEXT`، `size_bytes INTEGER`، `mime TEXT`، `valid INTEGER NOT NULL DEFAULT 1` دارد (همان معنای PLAN حفظ شده).
 - `id` با `uuid4().hex` ساخته می‌شود و هر id ورودی با `^[a-f0-9]{32}$` اعتبارسنجی می‌شود؛ `path`のみ با ترکیب `artifacts_dir / f"{id}.{ext}"` ساخته می‌شود (هیچ‌گاه از رشته کنترل‌نشده).
-- هر job موفق یک Artifact می‌سازد: `denoise`/`tts` → `audio` (WAV 16-bit PCM از `audio_out`، با `wave`)، `ocr`/`stt`/`summarize` → `text`، و برای هر kind دیگرِ موتور با خروجی متنی → `text`. `meta_json` شامل `engine_id`، `engine_kind`، `model_id`، `params` (مقادیر `secret: true` ماسک‌شده با `***`)، `mime` و فیلدهای `meta` موتور (`sample_rate`، `samples`، `duration_ms`، `language`، `page_count`، `lines`، `segments`) است. `job.artifact_id` / `job.artifact_ids` در پاسخ job برمی‌گردد.
+- هر job موفق یک Artifact می‌سازد: `denoise`/`tts` → `audio` (WAV 16-bit PCM از `audio_out`، با `wave`)، `ocr`/`stt`/`summarize`/`translate` → `text`، و برای هر kind دیگرِ موتور با خروجی متنی → `text`. `meta_json` شامل `engine_id`، `engine_kind`، `model_id`، `params` (مقادیر `secret: true` ماسک‌شده با `***`)، `mime` و فیلدهای `meta` موتور (`sample_rate`، `samples`، `duration_ms`، `language`، `page_count`، `lines`، `segments`) است. `job.artifact_id` / `job.artifact_ids` در پاسخ job برمی‌گردد.
 - ورودی job می‌تواند به جای فایل، `{"artifact_id": "<id>"}` باشد؛ در این صورت `parent_id` خروجی به همان Artifact وصل می‌شود.
 - API کتابخانه:
   - `GET /api/artifacts?kind=&limit=&offset=` → `{artifacts: [...], total}` (بدون متن کامل؛ `text_preview` حداکثر ۲۰۰۰ کاراکتر)
@@ -232,13 +233,13 @@ CREATE TABLE artifacts(
 ```
 - `protocol` باید `1` باشد.
 - `id` یکتا و فقط `[a-z0-9-]`.
-- `kind` یکی از `stt`, `tts`, `denoise`, `ocr`, `summarize` (شرح داده‌ای؛ UI بر اساس آن صفحه را می‌سازد).
+- `kind` یکی از `stt`, `tts`, `denoise`, `ocr`, `summarize`, `translate` (شرح داده‌ای؛ UI بر اساس آن صفحه را می‌سازد).
 - `exec` نام فایل اجرایی داخل همان پوشه هسته است (مسیر نسبی به پوشه هسته؛ در لینوکس binary یا اسکریپت با اجازه اجرا).
 - `accepts`: فهرست نوع ورودی قابل قبول؛ `type` یکی از `audio`, `text`, `image`, `pdf` (همان `kind`های Artifact). `rate`/`channels` اختیاری برای `audio`. ورودی با `"optional": true` (مثل `{"type":"audio","rate":24000,"channels":1,"optional":true}` برای voice cloning در pokka) هسته را به مقصد «ارسال به…» تبدیل نمی‌کند، اما job می‌تواند یک فایل صوتی مرجع همراه ورودی اصلی بفرستد (با نرخ اعلام‌شده decode و به ۵ ثانیه محدود می‌شود؛ برای میکروفون زنده قابل استفاده نیست).
 - `produces`: فهرست نوع خروجی (`text`, `audio`, `text+boxes`, ...) — برای UI و Router.
-- `models`: هر مدل با `id`، `default`، `files` (هر فایل `name`, `url`, `sha256`, `size`)، `license`, `commercial_use`. فایل‌ها می‌توانند `.gz` باشند که ModelManager باز می‌کند.
+- `models`: هر مدل با `id`، `default`، `files` (هر فایل `name`, `url`, `sha256`, `size`؛ یا `git_sha1`/`uncompressed_size` برای فایل‌های gzip با تأیید git blob و حجم بازشده)، `license`, `commercial_use`. فایل‌ها می‌توانند `.gz` باشند که ModelManager باز می‌کند. هر مدل می‌تواند `addons` هم داشته باشد: گروه‌های دانلود اختیاری با `id` یکتا، `name` و `files` که فایل‌هایشان در همان پوشهٔ مدل پایه ذخیره می‌شود (مثل بسته‌های زبان TinyTranslate) و نباید با فایل‌های مدل پایه یا سایر addonها تداخل داشته باشند.
 - `api_model` (اختیاری): پشتیبانی از مدل‌های API بدون فایل؛ `params` نام پارامترهای manifest را که یک مدل API را می‌سازند فهرست می‌کند (مثل `base_url`/`model_name`/`api_key`)، `required` فیلدهای الزامی، `id_from` منبع پیشنهاد `model_id` و `url_param` آدرس منبع است. UI فرم افزودن مدل API را از همین پارامترها می‌سازد و host مقادیر ذخیره‌شده هر مدل را هنگام اجرای job در params اعمال می‌کند.
-- `params`: schema تنظیمات که UI فرم آن را می‌سازد: `type`: `integer|number|string|boolean|enum`، `default`، `min`/`max` برای عددی، `options` برای enum؛ فیلدهای اختیاری `label`، `description`، `advanced: true` (نمایش در بخش بازشونده «تنظیمات بیشتر»)، `multiline: true` (textarea تمام‌عرض برای رشته)، `secret: true` (ورودی رمز عبور؛ ماسک `***` در پاسخ job/WebSocket و `meta.params`) و `choices_from` (پیشنهاد مقدار از نام فایل‌های مدل انتخاب‌شده؛ مثلاً فهرست صداهای `voices/presets/*.safetensors`).
+- `params`: schema تنظیمات که UI فرم آن را می‌سازد: `type`: `integer|number|string|boolean|enum`، `default`، `min`/`max` برای عددی، `options` برای enum؛ فیلدهای اختیاری `option_labels` (نگاشت مقدار گزینه به برچسب خوانا برای enum، مثل نام زبان‌ها)، `label`، `description`، `advanced: true` (نمایش در بخش بازشونده «تنظیمات بیشتر»)، `multiline: true` (textarea تمام‌عرض برای رشته)، `secret: true` (ورودی رمز عبور؛ ماسک `***` در پاسخ job/WebSocket و `meta.params`) و `choices_from` (پیشنهاد مقدار از نام فایل‌های مدل انتخاب‌شده؛ مثلاً فهرست صداهای `voices/presets/*.safetensors`).
 - UI هیچ فرضی دربارهٔ نام فیلدهای `params` ندارد؛ فقط schema را رندر می‌کند.
 
 ## ۱۰. هسته‌های اولیه و وضعیت بررسی سورس
@@ -251,6 +252,7 @@ CREATE TABLE artifacts(
 | `bina` | OCR | ریپوی `Reza2kn/Bina-0.4-Microscopy-Rust` (sha `126d4cc09035b60b204cdb08fa1e68588fa36b8e`) روی `ort =2.0.0-rc.15` | تأیید شده |
 | `llm-api` | Summarize | هر API سازگار با OpenAI (`POST {base_url}/chat/completions`) با `ureq` (rustls)؛ مدل‌های API از صفحه `/models` با `api_model` تعریف می‌شوند | پیاده‌سازی‌شده |
 | `llama` | Summarize | llama.cpp داخلی با crate `llama-cpp-2 = 0.1.161` و مدل GGUF (Qwen2.5-1.5B-Instruct) | پیاده‌سازی‌شده |
+| `tinytranslate` | Translate | crate `tinytranslate` (git commit `7a5531ca`) با مدل modular `.ttpack`: مدل پیش‌فرض `fa-de-en` و ۷۹ زبان به‌صورت addon | پیاده‌سازی‌شده |
 
 ### ۱۰.۱ STT: tinyasr (نسخه vendored)
 - کد از VoxaLocal `vendor/tinyasr` (commit `8d642644def2aa88ed47908db3bb71163f25b207`) که بر پایه `dkaraush/tinyasr` commit `42d8e11e13653f73c99978521de1c5dd145d0332` است.
@@ -318,6 +320,15 @@ CREATE TABLE artifacts(
 - `engines/llama`: مدل manifest `qwen2.5-1.5b-instruct-q4-k-m` (فایل GGUF از HF با sha256/حجم ثبت‌شده؛ دانلود فقط با کلیک کاربر)؛ `system_prompt`، `temperature`، `max_tokens` و پیشرفته‌های `top_p`، `top_k`، `repeat_penalty`، `seed`، `chunk_chars`، `context_size`، `threads`، `gpu_layers`. مدل و backend بین jobها تا وقتی فایل/context/threads/gpu_layers عوض نشود دوباره load نمی‌شوند؛ متن زنده حین تولید با `partial` (provisional) فرستاده می‌شود؛ cancel در هر توکن بررسی می‌شود. اگر ورودی از پنجرهٔ زمینه بزرگ‌تر شود خطای `invalid_input` با پیام کوتاه‌کردن متن یا تغییر `chunk_chars`/`context_size` می‌دهد.
 - هیچ‌کدام از این هسته‌ها در کد host/UI نام‌برده نمی‌شوند؛ هر دو از manifest و defaultهای ذخیره‌شدهٔ هر هسته (بخش ۱۱) پارامترهایشان را می‌گیرند.
 
+### ۱۰.۶ Translate: tinytranslate
+- هسته `engines/tinytranslate` با `kind: "translate"`، ورودی `text` و خروجی `text` است و از crate `tinytranslate` (git pin به commit `7a5531ca12c0712394664dd7dc9f94d888c9a6c5`، لایسنس Apache-2.0) استفاده می‌کند.
+- مدل modular است: `core.ttpack` مشترک و برای هر زبان `<lang>.ttpack` (embedding)، `<lang>_in.ttpack` (encoder) و `<lang>_out.ttpack` (decoder). فایل‌های منبع در GitHub به‌صورت `.ttpack.gz` هستند و ModelManager آن‌ها را باز و بر اساس `git_sha1`/`size` فشرده و `uncompressed_size` تأیید می‌کند.
+- مدل پیش‌فرض `fa-de-en` هر ۱۰ فایل `core` و سه زبان `fa`، `de`، `en` را در یک بسته دارد؛ ۷۹ زبان دیگر در manifest به‌عنوان addon تعریف شده‌اند و از صفحه `/models` جداگانه دانلود/حذف می‌شوند. فایل‌های addon در همان پوشهٔ مدل پایه قرار می‌گیرند.
+- `load` هسته `core.ttpack` را یک‌بار در `Arc<SharedCore>` کش می‌کند و برای جفت زبان درخواستی `Translator::load_with_core` را می‌سازد؛ نبود بستهٔ زبان با `model_not_found` و پیام «بستهٔ زبان X نصب نیست؛ از صفحه مدل‌ها دانلود کنید» گزارش می‌شود. زبان مبدأ و مقصد برابر `invalid_input` است.
+- پارامترها: `source_lang` (پیش‌فرض `fa`) و `target_lang` (پیش‌فرض `en`) با ۸۲ گزینه و `option_labels`، `formality` (`auto|informal|formal|plural_you`)، `speaker_gender` و `addressee_gender` (`auto|female|male`)، `variant` (۰..۷)، `beam` (۱..۸، پیش‌فرض ۴)، `length_penalty` (۰..۲، پیش‌فرض ۰٫۶)، `max_tokens_per_chunk` (۰..۵۱۲، ۰=خودکار)، `html` و `threads` (۱..۱۶). این‌ها به `TranslateOptions.ctrl_mask`/`set_threads` نگاشت می‌شوند.
+- خروجی در `end` با `StreamSession` تولید می‌شود: `partial`ها متن ترجمه‌شده تا آن لحظه را به‌صورت provisional می‌فرستند، cancel در هر گام بررسی می‌شود و نتیجهٔ نهایی `{"text", "meta": {"source_lang", "target_lang", "beam", "threads", "model"}}` است.
+- مدل‌های سفارشی TinyTranslate (zip/HF) باید `core.ttpack` و برای زبان‌های مورد استفاده هر سه فایل `<lang>.ttpack`، `<lang>_in.ttpack` و `<lang>_out.ttpack` را داشته باشند.
+
 ## ۱۱. مدیریت مدل‌ها (`ModelManager`)
 
 - مسیر مدل‌ها: `~/.local/share/avakit/models/<engine-id>/<model-id>/` (یا در manifest `model_dir`).
@@ -329,7 +340,7 @@ CREATE TABLE artifacts(
 
 ### امکان‌سازی (کارت ۸، پیاده‌سازی‌شده)
 
-- پیاده‌سازی: `python/avakit/infrastructure/model_manager.py` (`ModelManager`، `verify_file`، `verify_stored`، `finalize_source`) و `python/avakit/presentation/routers/models.py`؛ جدول `model_state` در migration 2 (`db.py`).
+- پیاده‌سازی: `python/avakit/infrastructure/model_manager.py` (`ModelManager`، `verify_file`، `verify_stored`، `finalize_source`) و `python/avakit/presentation/routers/models.py`؛ جدول `model_state` در migration 2 و جدول `model_addon_state` در migration 7 (`db.py`).
 - مسیر: `<data_dir>/models/<engine-id>/<model-id>/<name>`؛ هر نام از manifest با `is_safe_relative_name` و هر مسیر target با بررسی `resolve()` داخل پوشه مدل اعتبارسنجی می‌شود (symlink به بیرون رد می‌شود).
 - وضعیت هر فایل: `present` (وجود فایل)، `verified` (برابر بودن size و sha256 با manifest)، `partial_bytes` (حجم فایل `.part` برای resume)، `problem` (علت ناهمخوانی).
 - نوع فایل‌های `.gz`:
@@ -337,8 +348,10 @@ CREATE TABLE artifacts(
   - اگر نام به `.gz` ختم نشود ولی manifest `uncompressed_sha256`/`uncompressed_size` داشته باشد (مثل `en-fa.tzf` در tinyasr که منبع URL آن `.gz` است)، منبع دانلود/import اعتبارسنجی و سپس در مسیر نهایی باز (gunzip) و بر اساس فیلدهای uncompressed تأیید می‌شود.
 - دانلود با resume: اگر `.part` وجود داشته باشد درخواست با `Range: bytes=<offset>-` ارسال می‌شود؛ پاسخ 206 با `Content-Range` سازگار ادامه می‌دهد، پاسخ 200 از صفر شروع می‌کند. اگر انتقال ناقص بماند `.part` نگه داشته می‌شود؛ اگر حجم کامل بود ولی sha256 نخورد، `.part` حذف می‌شود.
 - API:
-  - `GET /api/models` → `{engines, models}` با وضعیت کامل هر مدل، لایسنس، `commercial_use`، حجم، فایل‌ها، `state` و `active`؛ برای مدل‌های API `api_config` (با مقادیر `secret` ماسک‌شده) هم برمی‌گردد.
+  - `GET /api/models` → `{engines, models}` با وضعیت کامل هر مدل، لایسنس، `commercial_use`، حجم، فایل‌ها، `addons` (وضعیت/پیشرفت/فایل‌های هر addon)، `state` و `active`؛ برای مدل‌های API `api_config` (با مقادیر `secret` ماسک‌شده) هم برمی‌گردد.
   - `GET /api/models/{engine_id}/{model_id}` → همان برای یک مدل (400 `invalid_model` برای مدل ناشناخته، 404 `engine_not_found` برای هسته ناشناخته).
+  - `POST /api/models/{engine_id}/{model_id}/addons/{addon_id}/download` (`?wait=true` اختیاری) → دانلود addon با همان منطق resume/verify/gzip و ذخیره در پوشهٔ مدل پایه.
+  - `DELETE /api/models/{engine_id}/{model_id}/addons/{addon_id}` → حذف فایل‌ها و state همان addon (در حین دانلود فعال → 409 `busy`).
   - `POST /api/models/{engine_id}/{model_id}/download` با body اختیاری `{"file": "<name>"}` → شروع دانلود (فقط با این درخواست صریح)؛ پیش‌فرض در پس‌زمینه و با `?wait=true` تا پایان منتظر می‌ماند. تلاش هم‌زمان دوم → 409 `busy`.
   - `POST /api/models/{engine_id}/{model_id}/import` با `{"file": "<name>", "source_path": "/local/path"}` → کپی از فایل محلی روی همین سیستم.
   - `POST /api/models/{engine_id}/{model_id}/import-upload` (multipart: `name` + `file`) → برای مرورگر روی ویندوز که مسیر لینوکسی ندارد؛ سقف 8 GiB (مستقل از `max_upload_bytes` که فقط آپلودهای ورودی job را محدود می‌کند).
@@ -367,13 +380,14 @@ CREATE TABLE artifacts(
 ## ۱۲. UI
 
 - اپ React در مرورگر (`http://localhost:<port>`) با HTTP REST و WebSocket به FastAPI وصل می‌شود.
-- صفحه‌ها: `/stt`, `/denoise`, `/tts`, `/ocr`, `/summarize`, `/pipelines`, `/library`, `/models`, `/settings`, `/notices`.
+- صفحه‌ها: `/stt`, `/denoise`, `/tts`, `/ocr`, `/summarize`, `/translate`, `/pipelines`, `/library`, `/models`, `/settings`, `/notices`.
 - `/notices`: فهرست اجزای `LICENSE_NOTICES.md` و فایل‌های لایسنس PDFium/pypdfium2 (از `GET /api/notices` و `GET /api/notices/file?path=...`).
 - هر صفحه بخش: انتخاب هسته و مدل ← ورودی (میکروفون مرورگر با `getUserMedia` یا فایل یا «دریافت از Library») ← اجرا/لغو و progress ← خروجی ← «ارسال به…».
 - فرم تنظیمات هر هسته از `params` در manifest ساخته می‌شود و دکمهٔ «ذخیره به‌عنوان پیش‌فرض» مقادیر فرم را با `PUT /api/engines/{id}/defaults` ذخیره می‌کند؛ بارگذاری صفحه defaultهای ذخیره‌شده را روی defaultهای manifest سوار می‌کند.
 - همه متن‌ها RTL-aware با `dir="auto"` و فونت Vazirmatn داخل برنامه.
 - صفحه OCR: تصویر با کادر خطوط، متن قابل ویرایش RTL، کلیک روی کادر خط را highlight کند، هشدار ثابت جدول‌ها و نمادهای `+ < >`.
 - صفحه Denoise: پخش A/B، دو waveform، خروجی WAV.
+- صفحه Translate: انتخاب زبان مبدأ/مقصد با نام‌های خوانا و دکمهٔ جابه‌جایی، فرم کامل پارامترها، ورودی متن یا Artifact متنی، نمایش partial، خروجی قابل ویرایش با کپی/دانلود TXT/JSON و «ارسال به…»؛ در صورت نصب‌نبودن addon زبان انتخاب‌شده، هشدار با لینک `/models` نمایش داده می‌شود.
 
 ## ۱۳. محل داده‌های کاربر
 
@@ -381,7 +395,7 @@ CREATE TABLE artifacts(
 - `engines/<id>/engine.json` — manifest هسته‌ها
 - `models/<engine-id>/<model-id>/` — فایل‌های مدل
 - `artifacts/` — فایل‌های Artifact
-- `avakit.db` — SQLite (artifacts، pipelines، settings، history، installed_models، engine_defaults)
+- `avakit.db` — SQLite (artifacts، pipelines، settings، history، installed_models، engine_defaults، model_state، model_addon_state)
 - `logs/` — لاگ برنامه و stderr هسته‌ها
 - `uploads/` — فایل‌های آپلودشده از مرورگر
 - `tmp/` — فایل‌های موقت (PDF رندرشده، آپلود در حال انجام) که پس از پایان job پاک می‌شوند

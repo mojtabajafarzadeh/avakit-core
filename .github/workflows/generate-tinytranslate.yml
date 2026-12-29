@@ -53,8 +53,8 @@ jobs:
               {"code": code, "name": name}
               for code, name in re.findall(r'\{ code: "([^"]+)", name: "([^"]+)" \}', html)
           ]
-          if len(langs) != 81:
-              raise RuntimeError(f"expected 81 languages, got {len(langs)}")
+          if len(langs) != 82:
+              raise RuntimeError(f"expected 82 languages, got {len(langs)}")
           codes = [l["code"] for l in langs]
           if len(set(codes)) != len(codes):
               raise RuntimeError("duplicate language codes in TinyTranslate list")
@@ -120,7 +120,7 @@ jobs:
                   if key not in entry:
                       raise RuntimeError(f"models.json entry for {lang['code']} lacks {key}")
                   needed.append(entry[key])
-          if len(needed) != 1 + 81 * 3 or len(set(needed)) != len(needed):
+          if len(needed) != 1 + 82 * 3 or len(set(needed)) != len(needed):
               raise RuntimeError("unexpected model file list size/duplicates")
 
           with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:

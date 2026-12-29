@@ -128,7 +128,7 @@ def test_tinytranslate_manifest_is_complete():
     assert manifest.params["source_lang"]["default"] == "fa"
     assert manifest.params["target_lang"]["default"] == "en"
     labels = manifest.params["source_lang"]["option_labels"]
-    assert len(manifest.params["source_lang"]["options"]) == 81
+    assert len(manifest.params["source_lang"]["options"]) == 82
     assert labels["fa"] and labels["de"] and labels["en"]
     assert "formality" in manifest.params and "variant" in manifest.params
     assert "threads" in manifest.params and "html" in manifest.params
@@ -147,7 +147,7 @@ def test_tinytranslate_manifest_is_complete():
         "en_in.ttpack",
         "en_out.ttpack",
     }
-    assert len(default.addons) == 78
+    assert len(default.addons) == 79
     assert all(len(a.files) == 3 for a in default.addons)
     assert {a.id for a in default.addons} == {
         l for l in manifest.params["source_lang"]["options"] if l not in ("fa", "de", "en")
