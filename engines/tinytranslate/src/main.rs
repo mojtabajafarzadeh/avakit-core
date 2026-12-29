@@ -379,7 +379,11 @@ mod tests {
         );
         assert!(language_pair(&json!({"source_lang": "fa", "target_lang": "fa"})).is_err());
         assert!(language_pair(&json!({"source_lang": "../x"})).is_err());
-        assert!(language_pair(&json!({"target_lang": "EN"})).is_err());
+        assert!(language_pair(&json!({"target_lang": "../x"})).is_err());
+        assert_eq!(
+            language_pair(&json!({"target_lang": "EN"})).unwrap(),
+            ("fa".to_string(), "en".to_string())
+        );
     }
 
     #[test]
