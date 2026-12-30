@@ -420,3 +420,614 @@ def test_graph_step_events_include_node_id_and_skipped(client):
     assert by_node.get("c") == "skipped"
     terminal = [e for e in events if e.get("event") == "pipeline://terminal"]
     assert terminal and terminal[0]["run"]["run_id"] == run_id
+
+
+
+def _endpoint_node(nid, kind, label, ports):
+    return {
+        "id": nid,
+        "kind": kind,
+        "label": label,
+        "ports": ports,
+        "position": {"x": 0, "y": 0},
+    }
+
+
+def _ep_edge(eid, source, source_port, target, target_port):
+    return {
+        "id": eid,
+        "source": source,
+        "source_port": source_port,
+        "target": target,
+        "target_port": target_port,
+    }
+
+
+def _upload_audio(client, name="input.wav"):
+    r = client.post(
+        "/api/uploads",
+        files={"file": (name, _wav_bytes(0.2), "audio/wav")},
+        data={"mime": "audio/wav"},
+    )
+    assert r.status_code == 200, r.text
+    return r.json()["id"]
+
+
+def test_input_output_nodes_save_reload_and_steps_view(client):
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "endpoint nodes",
+            "nodes": [
+                _endpoint_node(
+                    "in1",
+                    "input",
+                    "ورودی اعلان",
+                    [
+                        {"id": "text_in", "label": "متن اعلان", "type": "text"},
+                        {"id": "audio_ref", "label": "صدای مرجع", "type": "audio"},
+                    ],
+                ),
+                _node("n1", engine_id="echo"),
+                _endpoint_node(
+                    "out1",
+                    "output",
+                    "نتیجه نهایی",
+                    [{"id": "p1", "label": "خروجی متن", "type": "text"}],
+                ),
+            ],
+            "edges": [
+                _ep_edge("e1", "in1", "text_in", "n1", "text"),
+                _ep_edge("e2", "n1", "out", "out1", "p1"),
+            ],
+        },
+    )
+    assert r.status_code == 200, r.text
+    p = r.json()
+    assert [s["kind"] for s in p["steps"]] == ["stt"]
+    by_id = {n["id"]: n for n in p["nodes"]}
+    assert by_id["in1"]["label"] == "ورودی اعلان"
+    assert by_id["in1"]["ports"] == [
+        {"id": "text_in", "label": "متن اعلان", "type": "text"},
+        {"id": "audio_ref", "label": "صدای مرجع", "type": "audio"},
+    ]
+    assert by_id["out1"]["label"] == "نتیجه نهایی"
+    assert by_id["out1"]["ports"] == [{"id": "p1", "label": "خروجی متن", "type": "text"}]
+    assert p["edges"][0]["source_port"] == "text_in"
+    assert p["edges"][1]["target_port"] == "p1"
+
+    got = client.get(f"/api/pipelines/{p['id']}")
+    assert got.status_code == 200
+    g = got.json()
+    assert [s["kind"] for s in g["steps"]] == ["stt"]
+    g_by_id = {n["id"]: n for n in g["nodes"]}
+    assert g_by_id["in1"]["ports"][1]["type"] == "audio"
+    assert g_by_id["out1"]["label"] == "نتیجه نهایی"
+
+    # duplicate port ids are rejected; missing ids are generated stably
+    bad = client.post(
+        "/api/pipelines",
+        json={
+            "name": "dup ports",
+            "nodes": [
+                _endpoint_node(
+                    "in1",
+                    "input",
+                    "x",
+                    [
+                        {"id": "p", "label": "a", "type": "text"},
+                        {"id": "p", "label": "b", "type": "text"},
+                    ],
+                )
+            ],
+            "edges": [],
+        },
+    )
+    assert bad.status_code == 400 and bad.json()["code"] == "invalid_request"
+    gen = client.post(
+        "/api/pipelines",
+        json={
+            "name": "gen ports",
+            "nodes": [
+                {
+                    "id": "in1",
+                    "kind": "input",
+                    "ports": [{"label": "a", "type": "text"}],
+                }
+            ],
+            "edges": [],
+        },
+    )
+    assert gen.status_code == 200, gen.text
+    assert gen.json()["nodes"][0]["ports"][0]["id"] == "p1"
+
+
+def test_input_node_two_same_type_ports_and_direct_outputs(client):
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "two text ports",
+            "nodes": [
+                _endpoint_node(
+                    "in1",
+                    "input",
+                    "دو متن",
+                    [
+                        {"id": "first", "label": "متن اول", "type": "text"},
+                        {"id": "second", "label": "متن دوم", "type": "text"},
+                    ],
+                ),
+                _endpoint_node(
+                    "out1",
+                    "output",
+                    "خروجی",
+                    [
+                        {"id": "o1", "label": "اول", "type": "text"},
+                        {"id": "o2", "label": "دوم", "type": "text"},
+                    ],
+                ),
+            ],
+            "edges": [
+                _ep_edge("e1", "in1", "first", "out1", "o1"),
+                _ep_edge("e2", "in1", "second", "out1", "o2"),
+            ],
+        },
+    )
+    assert r.status_code == 200, r.text
+    pid = r.json()["id"]
+    r = client.post(
+        f"/api/pipelines/{pid}/run",
+        json={
+            "model_dir": "/tmp",
+            "inputs": [
+                {"type": "text", "text": "الف", "node_id": "in1", "port": "first"},
+                {"type": "text", "text": "ب", "node_id": "in1", "port": "second"},
+            ],
+        },
+    )
+    assert r.status_code == 200, r.text
+    rec = _wait_run(client, r.json()["run_id"])
+    assert rec["status"] == "done", rec
+    assert rec["job_ids"] == []
+    assert [s["status"] for s in rec["steps"]] == ["done", "done"]
+    outputs = {o["port"]: o for o in rec["outputs"]}
+    assert set(outputs) == {"o1", "o2"}
+    assert outputs["o1"]["node_id"] == "out1" and outputs["o1"]["type"] == "text"
+    assert outputs["o1"]["artifact_id"] != outputs["o2"]["artifact_id"]
+    a1 = client.get(f"/api/artifacts/{outputs['o1']['artifact_id']}").json()
+    a2 = client.get(f"/api/artifacts/{outputs['o2']['artifact_id']}").json()
+    assert a1["text"] == "الف" and a2["text"] == "ب"
+    assert len(rec["artifacts"]) == 2
+
+
+def test_input_node_text_and_audio_to_same_engine(client):
+    _mutate_echo_accepts(
+        client,
+        [
+            {"type": "text"},
+            {"type": "audio", "rate": 16000, "channels": 1, "optional": True},
+        ],
+    )
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "text and audio",
+            "nodes": [
+                _endpoint_node(
+                    "in1",
+                    "input",
+                    "ورودی ترکیبی",
+                    [
+                        {"id": "text_in", "label": "متن", "type": "text"},
+                        {"id": "audio_in", "label": "صدا", "type": "audio"},
+                    ],
+                ),
+                _node("n1", engine_id="echo"),
+            ],
+            "edges": [
+                _ep_edge("e1", "in1", "text_in", "n1", "text"),
+                _ep_edge("e2", "in1", "audio_in", "n1", "audio"),
+            ],
+        },
+    )
+    assert r.status_code == 200, r.text
+    pid = r.json()["id"]
+    audio_id = _upload_audio(client, "ref.wav")
+    r = client.post(
+        f"/api/pipelines/{pid}/run",
+        json={
+            "model_dir": "/tmp",
+            "inputs": [
+                {"type": "text", "text": "سلام", "node_id": "in1", "port": "text_in"},
+                {"type": "audio", "upload_id": audio_id, "node_id": "in1", "port": "audio_in"},
+            ],
+        },
+    )
+    assert r.status_code == 200, r.text
+    rec = _wait_run(client, r.json()["run_id"])
+    assert rec["status"] == "done", rec
+    assert len(rec["job_ids"]) == 1
+    assert rec["steps"][1]["status"] == "done"
+    art = client.get(f"/api/artifacts/{rec['artifacts'][0]}").json()
+    assert art["text"] == "سلام"
+    assert art["meta"]["text_in_calls"] == 1
+    assert art["meta"]["audio_frames"] >= 1
+    assert art["meta"]["audio_samples"] > 0
+
+
+def test_input_fanout_to_two_outputs_creates_one_artifact(client):
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "fanout direct output",
+            "nodes": [
+                _endpoint_node(
+                    "in1",
+                    "input",
+                    "ورودی",
+                    [{"id": "text", "label": "متن", "type": "text"}],
+                ),
+                _endpoint_node(
+                    "out1",
+                    "output",
+                    "خروجی اول",
+                    [{"id": "p1", "label": "متن", "type": "text"}],
+                ),
+                _endpoint_node(
+                    "out2",
+                    "output",
+                    "خروجی دوم",
+                    [{"id": "p2", "label": "متن", "type": "text"}],
+                ),
+            ],
+            "edges": [
+                _ep_edge("e1", "in1", "text", "out1", "p1"),
+                _ep_edge("e2", "in1", "text", "out2", "p2"),
+            ],
+        },
+    )
+    assert r.status_code == 200, r.text
+    pid = r.json()["id"]
+    r = client.post(
+        f"/api/pipelines/{pid}/run",
+        json={
+            "model_dir": "/tmp",
+            "inputs": [{"type": "text", "text": "مشترک", "node_id": "in1", "port": "text"}],
+        },
+    )
+    assert r.status_code == 200, r.text
+    rec = _wait_run(client, r.json()["run_id"])
+    assert rec["status"] == "done", rec
+    assert len(rec["outputs"]) == 2
+    ids = {o["artifact_id"] for o in rec["outputs"]}
+    assert len(ids) == 1
+    assert len(rec["artifacts"]) == 1
+    art = client.get(f"/api/artifacts/{next(iter(ids))}").json()
+    assert art["text"] == "مشترک"
+    assert client.get("/api/artifacts").json()["total"] == 1
+
+
+def test_output_node_pass_through_and_terminal(client):
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "pass through",
+            "nodes": [
+                _endpoint_node(
+                    "in1",
+                    "input",
+                    "ورودی",
+                    [{"id": "text", "label": "متن", "type": "text"}],
+                ),
+                _endpoint_node(
+                    "out1",
+                    "output",
+                    "نمایش و عبور",
+                    [{"id": "p1", "label": "میانی", "type": "text"}],
+                ),
+                _node("n1", engine_id="echo"),
+                _endpoint_node(
+                    "out2",
+                    "output",
+                    "پایان",
+                    [{"id": "p2", "label": "نهایی", "type": "text"}],
+                ),
+            ],
+            "edges": [
+                _ep_edge("e1", "in1", "text", "out1", "p1"),
+                _ep_edge("e2", "out1", "p1", "n1", "text"),
+                _ep_edge("e3", "n1", "out", "out2", "p2"),
+            ],
+        },
+    )
+    assert r.status_code == 200, r.text
+    pid = r.json()["id"]
+    r = client.post(
+        f"/api/pipelines/{pid}/run",
+        json={
+            "model_dir": "/tmp",
+            "inputs": [{"type": "text", "text": "سلام", "node_id": "in1", "port": "text"}],
+        },
+    )
+    assert r.status_code == 200, r.text
+    rec = _wait_run(client, r.json()["run_id"])
+    assert rec["status"] == "done", rec
+    assert len(rec["job_ids"]) == 1
+    outputs = {o["node_id"]: o for o in rec["outputs"]}
+    assert set(outputs) == {"out1", "out2"}
+    a_mid = client.get(f"/api/artifacts/{outputs['out1']['artifact_id']}").json()
+    a_end = client.get(f"/api/artifacts/{outputs['out2']['artifact_id']}").json()
+    assert a_mid["text"] == "سلام" and a_end["text"] == "سلام"
+    assert a_mid["id"] != a_end["id"]
+    assert a_end["parent_id"] == a_mid["id"]
+    assert len(rec["artifacts"]) == 2
+    assert rec["steps"][0]["node_id"] == "in1"
+    assert rec["steps"][1]["node_id"] == "out1"
+    assert rec["steps"][2]["node_id"] == "n1"
+    assert rec["steps"][3]["node_id"] == "out2"
+    assert all(s["status"] == "done" for s in rec["steps"])
+
+
+def test_endpoint_edge_validation_rejects_bad_connections(client):
+    base_in = _endpoint_node(
+        "in1", "input", "ورودی", [{"id": "text", "label": "متن", "type": "text"}]
+    )
+    base_out = _endpoint_node(
+        "out1", "output", "خروجی", [{"id": "text", "label": "متن", "type": "text"}]
+    )
+    echo = _node("n1", engine_id="echo")
+    bad_bodies = [
+        # direction: input nodes have no incoming ports
+        {
+            "name": "into input",
+            "nodes": [base_in, base_out],
+            "edges": [_ep_edge("e1", "out1", "text", "in1", "text")],
+        },
+        # unknown source port on input node
+        {
+            "name": "bad source port",
+            "nodes": [base_in, base_out],
+            "edges": [_ep_edge("e1", "in1", "nope", "out1", "text")],
+        },
+        # unknown target port on output node
+        {
+            "name": "bad target port",
+            "nodes": [base_in, base_out],
+            "edges": [_ep_edge("e1", "in1", "text", "out1", "nope")],
+        },
+        # incompatible endpoint types (no PDF->image conversion for output nodes)
+        {
+            "name": "type mismatch",
+            "nodes": [
+                _endpoint_node(
+                    "in1", "input", "ورودی", [{"id": "img", "label": "تصویر", "type": "image"}]
+                ),
+                _endpoint_node(
+                    "out1", "output", "خروجی", [{"id": "pdf", "label": "PDF", "type": "pdf"}]
+                ),
+            ],
+            "edges": [_ep_edge("e1", "in1", "img", "out1", "pdf")],
+        },
+        # single source per output port
+        {
+            "name": "duplicate target",
+            "nodes": [
+                base_in,
+                _endpoint_node(
+                    "in2", "input", "ورودی دو", [{"id": "text", "label": "متن", "type": "text"}]
+                ),
+                base_out,
+            ],
+            "edges": [
+                _ep_edge("e1", "in1", "text", "out1", "text"),
+                _ep_edge("e2", "in2", "text", "out1", "text"),
+            ],
+        },
+        # engine source port must be out
+        {
+            "name": "engine source port",
+            "nodes": [echo, base_out],
+            "edges": [_ep_edge("e1", "n1", "weird", "out1", "text")],
+        },
+        # cycle through a pass-through output node
+        {
+            "name": "pass-through cycle",
+            "nodes": [echo, base_out],
+            "edges": [
+                _ep_edge("e1", "n1", "out", "out1", "text"),
+                _ep_edge("e2", "out1", "text", "n1", "text"),
+            ],
+        },
+    ]
+    for body in bad_bodies:
+        r = client.post("/api/pipelines", json=body)
+        assert r.status_code == 400 and r.json()["code"] == "invalid_request", (
+            body["name"],
+            r.text,
+        )
+
+
+def test_endpoint_preflight_errors_mention_node_and_port(client):
+    # input node with no connection
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "unconnected input",
+            "nodes": [
+                _endpoint_node(
+                    "in1", "input", "ورودی تنها", [{"id": "p1", "label": "متن من", "type": "text"}]
+                )
+            ],
+            "edges": [],
+        },
+    )
+    pid = r.json()["id"]
+    r = client.post(f"/api/pipelines/{pid}/run", json={"model_dir": "/tmp", "inputs": []})
+    assert r.status_code == 400, r.text
+    msg = r.json()["message"]
+    assert "ورودی تنها" in msg and "متن من" in msg
+
+    # output node with no incoming connection
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "unconnected output",
+            "nodes": [
+                _endpoint_node(
+                    "out1", "output", "خروجی تنها", [{"id": "p1", "label": "صوت نه", "type": "text"}]
+                )
+            ],
+            "edges": [],
+        },
+    )
+    pid = r.json()["id"]
+    r = client.post(f"/api/pipelines/{pid}/run", json={"model_dir": "/tmp", "inputs": []})
+    assert r.status_code == 400, r.text
+    msg = r.json()["message"]
+    assert "خروجی تنها" in msg and "صوت نه" in msg
+
+    # pass-through output port without an incoming source
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "pass-through without source",
+            "nodes": [
+                _endpoint_node(
+                    "out1", "output", "خروجی عبوری", [{"id": "p1", "label": "پورت بی‌منبع", "type": "text"}]
+                ),
+                _node("n1", engine_id="echo"),
+            ],
+            "edges": [_ep_edge("e1", "out1", "p1", "n1", "text")],
+        },
+    )
+    pid = r.json()["id"]
+    r = client.post(f"/api/pipelines/{pid}/run", json={"model_dir": "/tmp", "inputs": []})
+    assert r.status_code == 400, r.text
+    msg = r.json()["message"]
+    assert "خروجی عبوری" in msg and "پورت بی‌منبع" in msg
+
+
+def test_input_node_missing_and_incompatible_input(client):
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "missing input",
+            "nodes": [
+                _endpoint_node(
+                    "in1", "input", "ورودی لازم", [{"id": "p1", "label": "متن لازم", "type": "text"}]
+                ),
+                _endpoint_node(
+                    "out1", "output", "خروجی", [{"id": "p2", "label": "نتیجه", "type": "text"}]
+                ),
+            ],
+            "edges": [_ep_edge("e1", "in1", "p1", "out1", "p2")],
+        },
+    )
+    assert r.status_code == 200, r.text
+    pid = r.json()["id"]
+    r = client.post(f"/api/pipelines/{pid}/run", json={"model_dir": "/tmp", "inputs": []})
+    assert r.status_code == 200, r.text
+    rec = _wait_run(client, r.json()["run_id"])
+    assert rec["status"] == "error", rec
+    assert rec["error_node_id"] == "in1" and rec["error_code"] == "invalid_input"
+    assert "ورودی لازم" in rec["error_message"] and "متن لازم" in rec["error_message"]
+    assert [s["status"] for s in rec["steps"]] == ["error", "skipped"]
+
+    audio_id = _upload_audio(client, "wrong.wav")
+    r = client.post(
+        f"/api/pipelines/{pid}/run",
+        json={
+            "model_dir": "/tmp",
+            "inputs": [
+                {"type": "audio", "upload_id": audio_id, "node_id": "in1", "port": "p1"}
+            ],
+        },
+    )
+    rec2 = _wait_run(client, r.json()["run_id"])
+    assert rec2["status"] == "error"
+    assert rec2["error_node_id"] == "in1"
+    assert "متن لازم" in rec2["error_message"]
+
+
+def test_output_node_type_error_keeps_intermediate_artifact(client):
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "output wrong type",
+            "nodes": [
+                _node("n1", engine_id="echo"),
+                _endpoint_node(
+                    "out1", "output", "خروجی صوتی", [{"id": "p1", "label": "صدا", "type": "audio"}]
+                ),
+            ],
+            "edges": [_ep_edge("e1", "n1", "out", "out1", "p1")],
+        },
+    )
+    assert r.status_code == 200, r.text
+    pid = r.json()["id"]
+    r = client.post(
+        f"/api/pipelines/{pid}/run",
+        json={
+            "model_dir": "/tmp",
+            "inputs": [{"type": "text", "text": "سلام", "node_id": "n1", "port": "text"}],
+        },
+    )
+    assert r.status_code == 200, r.text
+    rec = _wait_run(client, r.json()["run_id"])
+    assert rec["status"] == "error", rec
+    assert rec["error_node_id"] == "out1" and rec["error_code"] == "invalid_input"
+    assert [s["status"] for s in rec["steps"]] == ["done", "error"]
+    assert len(rec["artifacts"]) == 1
+    assert rec["outputs"] == []
+    assert client.get(f"/api/artifacts/{rec['artifacts'][0]}").json()["text"] == "سلام"
+
+
+def test_cancel_with_input_and_output_nodes(client):
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "slow endpoints",
+            "nodes": [
+                _endpoint_node(
+                    "in1", "input", "ورودی", [{"id": "p1", "label": "صدا", "type": "audio"}]
+                ),
+                _node("n1", engine_id="echo", params={"delay_ms": 800}),
+                _endpoint_node(
+                    "out1", "output", "خروجی", [{"id": "p2", "label": "متن", "type": "text"}]
+                ),
+            ],
+            "edges": [
+                _ep_edge("e1", "in1", "p1", "n1", "audio"),
+                _ep_edge("e2", "n1", "out", "out1", "p2"),
+            ],
+        },
+    )
+    assert r.status_code == 200, r.text
+    pid = r.json()["id"]
+    audio_id = _upload_audio(client, "slow.wav")
+    r = client.post(
+        f"/api/pipelines/{pid}/run",
+        json={
+            "model_dir": "/tmp",
+            "inputs": [
+                {"type": "audio", "upload_id": audio_id, "node_id": "in1", "port": "p1"}
+            ],
+        },
+    )
+    run_id = r.json()["run_id"]
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        cur = client.get(f"/api/pipeline-runs/{run_id}").json()
+        if any(s["status"] == "running" for s in cur["steps"]):
+            break
+        if cur["status"] in ("done", "error", "cancelled"):
+            break
+        time.sleep(0.02)
+    r = client.post(f"/api/pipeline-runs/{run_id}/cancel")
+    assert r.status_code == 200
+    rec = _wait_run(client, run_id)
+    assert rec["status"] == "cancelled", rec
+    statuses = {s["node_id"]: s["status"] for s in rec["steps"]}
+    assert statuses["in1"] == "done"
+    assert statuses["n1"] == "cancelled"
+    assert statuses["out1"] == "cancelled"

@@ -118,13 +118,21 @@ class PipelineStep(BaseModel):
     params: dict[str, Any] = Field(default_factory=dict)
 
 
+class PipelinePort(BaseModel):
+    id: str | None = None
+    label: str | None = None
+    type: Literal["audio", "text", "image", "pdf"]
+
+
 class PipelineNode(BaseModel):
     id: str
-    kind: Literal["stt", "tts", "denoise", "ocr", "summarize", "translate"]
+    kind: Literal["stt", "tts", "denoise", "ocr", "summarize", "translate", "input", "output"]
     engine_id: str | None = None
     model_id: str | None = None
     params: dict[str, Any] = Field(default_factory=dict)
     position: dict[str, float] | None = None
+    label: str | None = None
+    ports: list[PipelinePort] = Field(default_factory=list)
 
 
 class PipelineEdge(BaseModel):

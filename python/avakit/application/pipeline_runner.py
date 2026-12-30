@@ -1,11 +1,12 @@
 """PipelineRunner: run a saved pipeline graph in topological order.
 
-Each node runs as a normal avakit job on the engine matching the node's `kind` (either the
-pinned `engine_id` or the first installed engine of that kind). Inputs arrive through edges
-(an output artifact can fan out to several consumers) or through targeted run inputs for
-unconnected required ports. A failure stops the run, keeps artifacts produced by earlier
-nodes and marks remaining nodes as skipped; cancellation cancels the current job and marks
-remaining nodes as cancelled.
+Engine nodes run as normal avakit jobs on the engine matching the node's `kind` (pinned
+`engine_id` or the first installed engine of that kind). Input nodes turn targeted run inputs
+into flow data, output nodes display/materialize results and pass them through unchanged when
+wired onward, and engine nodes route data by `(node_id, port_id)` edges (an output port can fan
+out to several consumers). A failure stops the run, keeps artifacts produced by earlier nodes
+and marks remaining nodes as skipped; cancellation cancels the current job and marks remaining
+nodes as cancelled.
 """
 from __future__ import annotations
 
@@ -13,8 +14,10 @@ import asyncio
 import logging
 import time
 import uuid
+from pathlib import Path
 from typing import Any
 
+from ..domain.artifact import ArtifactKind
 from ..domain.errors import DomainError, ErrorCode
 from ..domain.job import JobStatus
 from ..domain.pipeline import normalize_graph, steps_to_graph, topological_order
@@ -144,6 +147,21 @@ def _clean_input(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _node_display(node: dict[str, Any]) -> str:
+    return str(node.get("label") or node["id"])
+
+
+def _port_display(port: dict[str, Any]) -> str:
+    return str(port.get("label") or port["id"])
+
+
+def _ports_description(node: dict[str, Any]) -> str:
+    ports = node.get("ports") or []
+    if not ports:
+        return "no ports"
+    return ", ".join(f"`{_port_display(p)}` ({p['id']})" for p in ports)
+
+
 def prepare_pipeline_inputs(
     pipeline: dict[str, Any], inputs: list[dict[str, Any]]
 ) -> dict[str, Any]:
@@ -192,6 +210,14 @@ def validate_targeted_inputs(
         node = nodes.get(node_id)
         if node is None:
             raise DomainError(ErrorCode.INVALID_REQUEST, f"pipeline has no node `{node_id}`")
+        if node["kind"] in ("input", "output"):
+            known = {p["id"] for p in node.get("ports") or []}
+            if port not in known:
+                raise DomainError(
+                    ErrorCode.INVALID_REQUEST,
+                    f"{node['kind']} node `{node_id}` has no port `{port}`",
+                )
+            continue
         if node.get("engine_id") is None:
             if port != "in":
                 raise DomainError(
@@ -210,6 +236,41 @@ def validate_targeted_inputs(
                     ErrorCode.INVALID_REQUEST,
                     f"node `{node_id}` has no input port `{port}`",
                 )
+
+
+def validate_graph_for_run(
+    nodes: list[dict[str, Any]], edges: list[dict[str, Any]]
+) -> None:
+    """Reject endpoint graphs that cannot run before creating a run record."""
+    incoming_keys = {(e["target"], e["target_port"]) for e in edges}
+    for node in nodes:
+        if node["kind"] == "input":
+            has_outgoing = any(e["source"] == node["id"] for e in edges)
+            if not has_outgoing:
+                raise DomainError(
+                    ErrorCode.INVALID_REQUEST,
+                    f"input node `{_node_display(node)}` ({node['id']}) is not connected "
+                    f"(ports: {_ports_description(node)})",
+                )
+        elif node["kind"] == "output":
+            has_incoming = any(e["target"] == node["id"] for e in edges)
+            if not has_incoming:
+                raise DomainError(
+                    ErrorCode.INVALID_REQUEST,
+                    f"output node `{_node_display(node)}` ({node['id']}) is not connected "
+                    f"(ports: {_ports_description(node)})",
+                )
+            for port in node.get("ports") or []:
+                has_out = any(
+                    e["source"] == node["id"] and e["source_port"] == port["id"]
+                    for e in edges
+                )
+                if has_out and (node["id"], port["id"]) not in incoming_keys:
+                    raise DomainError(
+                        ErrorCode.INVALID_REQUEST,
+                        f"output node `{_node_display(node)}` ({node['id']}) port "
+                        f"`{_port_display(port)}` ({port['id']}) is pass-through but has no incoming connection",
+                    )
 
 
 def _input_kind_hint(state: Any, item: dict[str, Any]) -> str | None:
@@ -266,8 +327,168 @@ def _take_compatible(
     return None
 
 
+def _take_exact(
+    state: Any, items: list[dict[str, Any]], port_type: str
+) -> dict[str, Any] | None:
+    for idx, item in enumerate(items):
+        hint = _input_kind_hint(state, item)
+        if hint is None or hint == port_type:
+            return items.pop(idx)
+    return None
+
+
 def _artifact_kind(state: Any, artifact_id: str) -> str:
     return state.artifacts.get(artifact_id).kind.value
+
+
+def _item_kind(state: Any, item: dict[str, Any]) -> str | None:
+    kind = item.get("kind")
+    if kind:
+        return str(kind)
+    artifact_id = item.get("artifact_id")
+    if artifact_id:
+        kind = _artifact_kind(state, str(artifact_id))
+        item["kind"] = kind
+        return kind
+    raw = item.get("raw")
+    if isinstance(raw, dict):
+        kind = _input_kind_hint(state, raw)
+        if kind:
+            item["kind"] = kind
+            return kind
+    return None
+
+
+def _make_input_item(
+    state: Any,
+    raw: dict[str, Any],
+    port_type: str,
+    node: dict[str, Any],
+    port: dict[str, Any],
+) -> dict[str, Any]:
+    raw = dict(raw)
+    context = (
+        f"input node `{_node_display(node)}` ({node['id']}) port "
+        f"`{_port_display(port)}` ({port['id']})"
+    )
+    artifact_id = raw.get("artifact_id")
+    if artifact_id:
+        try:
+            art = state.artifacts.get(str(artifact_id))
+        except DomainError as e:
+            raise DomainError(ErrorCode.INVALID_INPUT, f"{context}: {e.message}") from e
+        kind = art.kind.value
+    else:
+        if raw.get("upload_id"):
+            try:
+                state.uploads.get(str(raw["upload_id"]))
+            except DomainError as e:
+                raise DomainError(
+                    ErrorCode.INVALID_INPUT, f"{context}: {e.message}"
+                ) from e
+        kind = _input_kind_hint(state, raw)
+    if kind is not None and kind != port_type:
+        raise DomainError(
+            ErrorCode.INVALID_INPUT,
+            f"{context}: incompatible input, got `{kind}`, expected `{port_type}`",
+        )
+    return {
+        "artifact_id": str(artifact_id) if artifact_id else None,
+        "kind": kind or port_type,
+        "raw": raw,
+    }
+
+
+def _job_input_for_item(item: dict[str, Any]) -> dict[str, Any]:
+    raw = item.get("raw")
+    raw = raw if isinstance(raw, dict) else {}
+    artifact_id = item.get("artifact_id")
+    if artifact_id:
+        if raw.get("artifact_id") == artifact_id:
+            return dict(raw)
+        out: dict[str, Any] = {"artifact_id": artifact_id}
+        for key in ("lang", "rate", "channels"):
+            if raw.get(key) is not None:
+                out[key] = raw[key]
+        return out
+    if raw:
+        return dict(raw)
+    raise DomainError(
+        ErrorCode.INVALID_INPUT, "pipeline item has neither raw input nor artifact_id"
+    )
+
+
+def _materialize_item(state: Any, item: dict[str, Any], rec: dict[str, Any]) -> str:
+    if item.get("artifact_id"):
+        return str(item["artifact_id"])
+    raw = item.get("raw") or {}
+    kind = item.get("kind")
+    if kind not in _ARTIFACT_KINDS:
+        raise DomainError(
+            ErrorCode.INVALID_INPUT, "cannot store a pipeline input with unknown type"
+        )
+    meta: dict[str, Any] = {"source": "pipeline_input"}
+    if kind == "text":
+        text = raw.get("text")
+        if not isinstance(text, str):
+            raise DomainError(
+                ErrorCode.INVALID_INPUT, "text input has no text to store in the library"
+            )
+        art = state.artifacts.create(
+            ArtifactKind.TEXT,
+            meta,
+            text=text,
+            mime="text/plain; charset=utf-8",
+        )
+    elif raw.get("upload_id"):
+        up = state.uploads.get(str(raw["upload_id"]))
+        ext = (
+            Path(up.name).suffix.lower().lstrip(".")
+            or Path(up.path).suffix.lower().lstrip(".")
+            or None
+        )
+        art = state.artifacts.create(
+            kind,
+            meta,
+            source_path=up.path,
+            ext=ext,
+            mime=raw.get("mime") or up.content_type,
+        )
+    else:
+        path = raw.get("path")
+        if not path:
+            raise DomainError(
+                ErrorCode.INVALID_INPUT,
+                f"{kind} input has no file path to store in the library",
+            )
+        file_path = Path(str(path))
+        if not file_path.is_file():
+            raise DomainError(ErrorCode.INVALID_INPUT, f"file not found: {file_path}")
+        ext = file_path.suffix.lower().lstrip(".") or None
+        art = state.artifacts.create(
+            kind,
+            meta,
+            source_path=file_path,
+            ext=ext,
+            mime=raw.get("mime"),
+        )
+    item["artifact_id"] = art.id
+    item["kind"] = art.kind.value
+    rec["artifacts"].append(art.id)
+    return art.id
+
+
+def _source_item(
+    outputs: dict[tuple[str, str], dict[str, Any]], edge: dict[str, Any]
+) -> dict[str, Any]:
+    source_port = edge.get("source_port") or "out"
+    item = outputs.get((edge["source"], source_port))
+    if item is None:
+        raise DomainError(
+            ErrorCode.INVALID_INPUT,
+            f"source node `{edge['source']}` port `{source_port}` produced no output",
+        )
+    return item
 
 
 def _build_node_job_inputs(
@@ -276,20 +497,13 @@ def _build_node_job_inputs(
     descriptor: Any,
     *,
     incoming: list[dict[str, Any]],
-    produced_artifact: dict[str, str],
-    produced_kinds: dict[str, str],
+    outputs: dict[tuple[str, str], dict[str, Any]],
     is_root: bool,
     by_port: dict[tuple[str, str], dict[str, Any]],
     by_node: dict[str, list[dict[str, Any]]],
     unassigned: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     node_id = node["id"]
-    for edge in incoming:
-        if edge.get("source_port") not in (None, "out"):
-            raise DomainError(
-                ErrorCode.INVALID_INPUT,
-                f"node `{edge['source']}` has no output port `{edge['source_port']}`",
-            )
     if node.get("engine_id") is None:
         # Automatic nodes keep one generic `in`/`out` port; compatibility with the resolved
         # engine manifest is checked at run time.
@@ -304,36 +518,33 @@ def _build_node_job_inputs(
                 raise DomainError(
                     ErrorCode.INVALID_INPUT, f"automatic node `{node_id}` has one input port"
                 )
-            art_id = produced_artifact.get(edge["source"])
-            if not art_id:
-                raise DomainError(
-                    ErrorCode.INVALID_INPUT,
-                    f"source node `{edge['source']}` produced no output artifact",
-                )
-            item = {"artifact_id": art_id}
+            item = _source_item(outputs, edge)
+            job_input = _job_input_for_item(item)
             by_port.pop((node_id, "in"), None)
+            hint = _item_kind(state, item)
         else:
-            item = by_port.pop((node_id, "in"), None)
-            if item is None and by_node.get(node_id):
-                item = by_node[node_id].pop(0)
-            if item is None and is_root and unassigned:
-                item = unassigned.pop(0)
-            if item is None:
+            raw = by_port.pop((node_id, "in"), None)
+            if raw is None and by_node.get(node_id):
+                raw = by_node[node_id].pop(0)
+            if raw is None and is_root and unassigned:
+                raw = unassigned.pop(0)
+            if raw is None:
                 raise DomainError(
                     ErrorCode.INVALID_INPUT,
                     f"node `{node_id}` input port `in` is required and has no input",
                 )
+            job_input = raw
+            hint = _input_kind_hint(state, raw)
         if any(nid == node_id for nid, _port in by_port):
             raise DomainError(
                 ErrorCode.INVALID_INPUT, f"node `{node_id}` has no such input port"
             )
-        hint = _input_kind_hint(state, item)
         if hint is not None and not _engine_accepts_hint(descriptor, hint):
             raise DomainError(
                 ErrorCode.INVALID_INPUT,
                 f"node `{node_id}` engine `{descriptor.id}` does not accept `{hint}` input",
             )
-        return [item]
+        return [job_input]
 
     ports = input_ports(descriptor)
     ports_by_id = {p["id"]: p for p in ports}
@@ -373,14 +584,14 @@ def _build_node_job_inputs(
                 f"node `{node_id}` has no input port `{tp}`",
             )
     for edge in wildcard_edges:
-        source_id = edge["source"]
-        art_id = produced_artifact.get(source_id)
-        if not art_id:
+        item = _source_item(outputs, edge)
+        kind = _item_kind(state, item)
+        if kind is None:
             raise DomainError(
                 ErrorCode.INVALID_INPUT,
-                f"source node `{source_id}` produced no output artifact",
+                f"source node `{edge['source']}` port `{edge.get('source_port') or 'out'}` "
+                "has no known output type",
             )
-        kind = produced_kinds.get(source_id) or _artifact_kind(state, art_id)
         target_pid = next(
             (
                 p["id"]
@@ -392,28 +603,23 @@ def _build_node_job_inputs(
         if target_pid is None:
             raise DomainError(
                 ErrorCode.INVALID_INPUT,
-                f"no compatible input port on node `{node_id}` for `{kind}` from node `{source_id}`",
+                f"no compatible input port on node `{node_id}` for `{kind}` "
+                f"from node `{edge['source']}`",
             )
         port_edge[target_pid] = edge
 
     ordered: dict[int, dict[str, Any]] = {}
     for pid, edge in port_edge.items():
-        source_id = edge["source"]
-        art_id = produced_artifact.get(source_id)
-        if not art_id:
-            raise DomainError(
-                ErrorCode.INVALID_INPUT,
-                f"source node `{source_id}` produced no output artifact",
-            )
-        kind = produced_kinds.get(source_id) or _artifact_kind(state, art_id)
+        item = _source_item(outputs, edge)
+        kind = _item_kind(state, item)
         port = ports_by_id[pid]
-        if not port_accepts(port["type"], kind):
+        if kind is not None and not port_accepts(port["type"], kind):
             raise DomainError(
                 ErrorCode.INVALID_INPUT,
                 f"incompatible input for node `{node_id}` port `{pid}`: "
                 f"`{kind}` is not accepted by `{port['type']}`",
             )
-        ordered[port_index[pid]] = {"artifact_id": art_id}
+        ordered[port_index[pid]] = _job_input_for_item(item)
         by_port.pop((node_id, pid), None)
 
     # Targeted inputs for exact ports (whether required or optional).
@@ -478,6 +684,79 @@ def _build_node_job_inputs(
     return [ordered[i] for i in sorted(ordered)]
 
 
+def _execute_input_node(
+    state: Any,
+    node: dict[str, Any],
+    outgoing: list[dict[str, Any]],
+    by_port: dict[tuple[str, str], dict[str, Any]],
+    by_node: dict[str, list[dict[str, Any]]],
+    outputs: dict[tuple[str, str], dict[str, Any]],
+) -> None:
+    node_id = node["id"]
+    connected_ids = {e["source_port"] for e in outgoing}
+    ports = node.get("ports") or []
+    ports_by_id = {p["id"]: p for p in ports}
+    for port in ports:
+        pid = port["id"]
+        if pid not in connected_ids:
+            continue
+        raw = by_port.pop((node_id, pid), None)
+        if raw is None and by_node.get(node_id):
+            raw = _take_exact(state, by_node[node_id], port["type"])
+        if raw is None:
+            raise DomainError(
+                ErrorCode.INVALID_INPUT,
+                f"input node `{_node_display(node)}` ({node_id}) port "
+                f"`{_port_display(port)}` ({pid}) is required and has no input",
+            )
+        outputs[(node_id, pid)] = _make_input_item(state, raw, port["type"], node, port)
+    # Completely free input-node ports are ignored.
+    for pid in ports_by_id:
+        by_port.pop((node_id, pid), None)
+
+
+def _execute_output_node(
+    state: Any,
+    node: dict[str, Any],
+    incoming: list[dict[str, Any]],
+    outputs: dict[tuple[str, str], dict[str, Any]],
+    rec: dict[str, Any],
+) -> None:
+    node_id = node["id"]
+    incoming_by_port = {e["target_port"]: e for e in incoming}
+    for port in node.get("ports") or []:
+        pid = port["id"]
+        edge = incoming_by_port.get(pid)
+        if edge is None:
+            continue
+        item = _source_item(outputs, edge)
+        kind = _item_kind(state, item)
+        if kind is None:
+            raise DomainError(
+                ErrorCode.INVALID_INPUT,
+                f"output node `{_node_display(node)}` ({node_id}) port "
+                f"`{_port_display(port)}` ({pid}) has no known input type",
+            )
+        if kind != port["type"]:
+            raise DomainError(
+                ErrorCode.INVALID_INPUT,
+                f"output node `{_node_display(node)}` ({node_id}) port "
+                f"`{_port_display(port)}` ({pid}) expects `{port['type']}` but got `{kind}`",
+            )
+        artifact_id = item.get("artifact_id")
+        if not artifact_id:
+            artifact_id = _materialize_item(state, item, rec)
+        rec["outputs"].append(
+            {
+                "node_id": node_id,
+                "port": pid,
+                "type": item.get("kind") or port["type"],
+                "artifact_id": artifact_id,
+            }
+        )
+        outputs[(node_id, pid)] = item
+
+
 async def run_pipeline(
     state: Any,
     pipeline: dict[str, Any],
@@ -493,12 +772,12 @@ async def run_pipeline(
     nodes_by_id = {n["id"]: n for n in nodes}
     order = topological_order(nodes, edges)
     step_by_node = {s["node_id"]: s for s in rec["steps"]}
-    index_by_node = {s["node_id"]: s["index"] for s in rec["steps"]}
     incoming_by_node: dict[str, list[dict[str, Any]]] = {}
+    outgoing_by_node: dict[str, list[dict[str, Any]]] = {}
     for edge in edges:
         incoming_by_node.setdefault(edge["target"], []).append(edge)
-    produced_artifact: dict[str, str] = {}
-    produced_kinds: dict[str, str] = {}
+        outgoing_by_node.setdefault(edge["source"], []).append(edge)
+    outputs: dict[tuple[str, str], dict[str, Any]] = {}
     by_port = dict(prepared["by_port"])
     by_node = {nid: list(items) for nid, items in prepared["by_node"].items()}
     unassigned = list(prepared["untargeted"])
@@ -551,6 +830,40 @@ async def run_pipeline(
                         emit_step(step)
                 rec["status"] = "cancelled"
                 break
+            if node["kind"] in ("input", "output"):
+                step_rec["status"] = "running"
+                emit_step(step_rec)
+                try:
+                    if node["kind"] == "input":
+                        _execute_input_node(
+                            state,
+                            node,
+                            outgoing_by_node.get(node_id, []),
+                            by_port,
+                            by_node,
+                            outputs,
+                        )
+                    else:
+                        _execute_output_node(
+                            state,
+                            node,
+                            incoming_by_node.get(node_id, []),
+                            outputs,
+                            rec,
+                        )
+                except DomainError as e:
+                    fail_node(idx, node, step_rec, e.code, e.message)
+                    break
+                if rec.get("cancel"):
+                    for step in rec["steps"][idx:]:
+                        if step["status"] == "pending":
+                            step["status"] = "cancelled"
+                            emit_step(step)
+                    rec["status"] = "cancelled"
+                    break
+                step_rec["status"] = "done"
+                emit_step(step_rec)
+                continue
             try:
                 descriptor = resolve_step_engine(state, node)
             except DomainError as e:
@@ -564,8 +877,7 @@ async def run_pipeline(
                     node,
                     descriptor,
                     incoming=incoming,
-                    produced_artifact=produced_artifact,
-                    produced_kinds=produced_kinds,
+                    outputs=outputs,
                     is_root=len(incoming) == 0,
                     by_port=by_port,
                     by_node=by_node,
@@ -633,12 +945,15 @@ async def run_pipeline(
                     rec["error_code"] = code
                     rec["error_message"] = msg
                     break
-                produced_artifact[node_id] = job.artifact_id
                 try:
                     kind = _artifact_kind(state, job.artifact_id)
                 except DomainError:
                     kind = output_kind(descriptor)
-                produced_kinds[node_id] = kind
+                outputs[(node_id, "out")] = {
+                    "artifact_id": job.artifact_id,
+                    "kind": kind,
+                    "raw": None,
+                }
                 rec["artifacts"].append(job.artifact_id)
                 emit_step(step_rec)
                 continue
@@ -694,6 +1009,7 @@ def start_pipeline_run(
         nodes, edges = steps_to_graph(pipeline.get("steps") or [])
     nodes, edges = normalize_graph(nodes, edges)
     pipeline = {**pipeline, "nodes": nodes, "edges": edges}
+    validate_graph_for_run(nodes, edges)
     order = topological_order(nodes, edges)
     nodes_by_id = {n["id"]: n for n in nodes}
     prepared = prepare_pipeline_inputs(pipeline, inputs)
@@ -724,6 +1040,7 @@ def start_pipeline_run(
         "steps": steps_out,
         "job_ids": [],
         "artifacts": [],
+        "outputs": [],
         "started_at": None,
         "finished_at": None,
         "cancel": False,
