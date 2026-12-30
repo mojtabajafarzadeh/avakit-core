@@ -32,6 +32,11 @@ app = create_app(settings=Settings(port=8765), token="...", token_provided=True)
   هسته‌های دارای `api_model`)، `/api/models/{engine}/{id}/addons/{addon_id}/download` و `DELETE` همان مسیر
   (بسته‌های addon مثل زبان‌های ترجمه)، `/api/uploads`،
   `/api/settings`، `/api/pipelines`، `/api/pipelines/{id}/run`، `/api/pipeline-runs/{run_id}`.
+  پایپ‌لاین‌ها گراف `nodes`/`edges` هستند (ورودی قدیمی `steps` هم پذیرفته می‌شود و `steps` به‌عنوان
+  نمای خطی/توپولوژیک برگردانده می‌شود). هر ورودی `/run` می‌تواند `node_id` و `port` داشته باشد؛
+  ورودی بدون هدف برای سازگاری با درخواست‌های خطی به ریشهٔ سازگار می‌رسد. رکورد اجرا برای هر نود
+  `node_id` و وضعیت `pending/running/done/error/skipped/cancelled` و `error_node_id` را دارد و
+  رویدادهای `pipeline://step` هم `node_id` را همراه دارند.
 - **WebSocketها:** `/ws` (رویدادهای `job://*`، `pipeline://*`، `engine://status`) و `/ws/mic` (ورودی
   زندهٔ میکروفون؛ PCM خام f32le مونو و دستورهای `start`/`end`/`cancel`).
 - **فرمت نتیجه:** پاسخ خطاها همیشه `{"code": "...", "message": "..."}` است.

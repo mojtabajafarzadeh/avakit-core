@@ -51,7 +51,7 @@ engine-llm-api / engine-llama (summarize)   engine-tinytranslate (translate)
 |---|---|---|
 | **presentation** (FastAPI routers + WebSocket handlers) | تبدیل route/request به فراخوانی application، DTOهای JSON (Pydantic) برای UI | فقط به application وابسته؛ هیچ منطق هسته‌ای ندارد |
 | **application** | use caseها: `RunJob`, `CancelJob`, `SendArtifactTo`, `RunPipeline`, `InstallEngine`, `InstallModel`, `ImportAudio`؛ **تعریف portها** (Python `typing.Protocol`/ABC) در `application/ports.py` | فقط به domain و portهای خودش وابسته؛ هیچ API مخصوص tinyasr/pokka/... ندارد |
-| **domain** | `Artifact`, `ArtifactKind`, `EngineDescriptor`, `EngineManifest`, `Job`, `JobStatus`, `Pipeline`, `PipelineStep`, typeهای پروتکل، خطاهای دامنه | خالص، بدون IO، بدون FastAPI، بدون SQLite/HTTP |
+| **domain** | `Artifact`, `ArtifactKind`, `EngineDescriptor`, `EngineManifest`, `Job`, `JobStatus`, `PipelineGraph` (`domain/pipeline.py`: اعتبارسنجی ساختاری، تشخیص چرخه و ترتیب توپولوژیک خالص)، typeهای پروتکل، خطاهای دامنه | خالص، بدون IO، بدون FastAPI، بدون SQLite/HTTP |
 | **infrastructure** | `ProcessSupervisor` (spawn/kill/restart با `asyncio`/`subprocess` و process group)، `ProtocolClient` (framing روی stdio)، `EngineRegistry` (scan/parse manifest)، `ArtifactStore` (SQLite + فایل)، `ModelManager` (دانلود/import/hash)، `AudioIO` (ffmpeg decode/resample + pypdfium2)، `JobQueue`، `Router`، `PipelineRunner`، `PipelineStore`، `SettingsStore`، `ProductStore` | **پیاده‌سازی portهایی است که در application (و برای typeهای خالص در domain) تعریف شده‌اند**؛ به application و domain وابسته است، نه برعکس |
 
 قواعد لایه‌بندی:
@@ -82,7 +82,7 @@ engine-llm-api / engine-llama (summarize)   engine-tinytranslate (translate)
 | `Router` | ساخت فهرست مقصد «ارسال به…» از `accepts` هسته‌های نصب‌شده؛ آماده‌سازی ورودی بر اساس `accepts` (decode/resample صوت با ffmpeg، رندر PDF با pypdfium2)؛ ساخت Artifact مشتق با `parent_id` |
 | `AudioIO` | decode و تبدیل sample rate فایل‌های صوتی (WAV/MP3/OGG/FLAC/M4A) با `ffmpeg` به PCM f32 mono؛ رندر PDF به تصویر ۲۰۰ DPI با `pypdfium2`؛ پخش صدا در مرورگر (HTMLAudioElement) |
 | `ModelManager` | دانلود مدل با resume و بررسی SHA256، import از فایل محلی، پشتیبانی فایل‌های `.gz`، مدیریت لایسنس و هشدارها، محل ذخیره مدل‌ها |
-| `PipelineRunner` | اجرای زنجیره خطی presetها؛ حفظ خروجی مراحل قبل در صورت خطا؛ هر مرحله Artifact می‌سازد |
+| `PipelineRunner` | اجرای گراف پایپ‌لاین به ترتیب توپولوژیک: پورت‌های هر نود از manifest (`accepts`/`produces`)، سازگاری نوع و تبدیل PDF→تصویر، fan-out خروجی به چند مصرف‌کننده، ورودی اجرای هدف‌دار (`node_id`/`port`) برای پورت‌های اجباری بدون سیم، حفظ Artifactهای مراحل قبل در خطا و علامت‌زدن نودهای بعدی به‌صورت `skipped`/`cancelled` |
 | `SettingsStore` | تنظیمات برنامه (میکروفون مرورگر، مسیرها، threads، لاگ) |
 
 ## ۵. جهت وابستگی‌ها
@@ -151,11 +151,15 @@ UI: انتخاب هسته/مدل/ورودی → FastAPI endpoint (POST /api/jobs
 - برای هسته‌های دیگر، همین قاعده عمومی است: هر تبدیل نوع (مثل PDF→image) بر اساس `accepts` تصمیم‌گیری می‌شود و نام هیچ هسته‌ای در کد host نیست.
 
 ### Pipeline
-زنجیره خطی ذخیره‌شدنی؛ هر گام خروجی گام قبل را به ورودی می‌دهد. سه preset در PLAN:
-- `mic → denoise → stt`
-- `ocr → tts`
-- `stt → tts`
-خطا در هر مرحله خروجی مراحل قبل را حفظ می‌کند و Artifactهای ساخته‌شده در Library می‌مانند.
+ورک‌فلوی گرافی ذخیره‌شدنی (DAG) با مدل دادهٔ `nodes` و `edges` در `domain/pipeline.py`:
+- هر نود `id`, `kind`, `engine_id` (یا خودکار), `model_id`, `params` و `position` دارد؛ هر یال `source`, `target`, `source_port`, `target_port` دارد. گراف باید بی‌چرخه باشد و هر پورت ورودی فقط یک سیم بپذیرد؛ خروجی می‌تواند به چند نود وصل شود (fan-out).
+- `graph_json` در migration 8 به جدول `pipelines` اضافه شد؛ ردیف‌های قدیمی `steps_json` هنگام راه‌اندازی به گراف خطی تبدیل می‌شوند و `steps` فقط به‌عنوان نمای توپولوژیک/سازگار برگردانده می‌شود. ورودی قدیمی `steps` در API هم پذیرفته و به گراف تبدیل می‌شود. سه preset در PLAN هنگام seed به گراف تبدیل می‌شوند:
+  - `mic → denoise → stt`
+  - `ocr → tts`
+  - `stt → tts`
+- پورت‌های ورودی نودِ دارای هستهٔ مشخص از `accepts` manifest می‌آیند (پورت‌های `optional` اختیاری‌اند) و خروجی از `produces`؛ نود خودکار یک پورت عمومی `in`/`out` دارد و سازگاری نوع در زمان اجرا با manifest هستهٔ حل‌شده بررسی می‌شود. سازگاری `pdf → image` با تبدیل host مجاز است.
+- هر نود یک بار به ترتیب توپولوژیک اجرا می‌شود و Artifact خروجی‌اش با `artifact_id` به همهٔ مصرف‌کننده‌ها می‌رسد. ورودی‌های اجرای کاربر می‌توانند با `node_id` و `port` به پورت مشخصی هدف‌گذاری شوند؛ ورودی بدون هدف برای سازگاری با درخواست‌های خطی قبلی به ریشهٔ سازگار می‌رسد. پورت‌های اجباری بدون سیم از ورودی اجرا پر می‌شوند و پورت اختیاری بدون سیم نادیده گرفته می‌شود.
+- خطا در هر نود خروجی مراحل قبل را حفظ می‌کند و Artifactهای ساخته‌شده در Library می‌مانند؛ نود جاری `error`، نودهای بعدی `skipped` و در لغو نودهای باقی‌مانده `cancelled` می‌شوند. رکورد اجرا `node_id` و وضعیت همهٔ نودها، `error_node_id` و رویدادهای `pipeline://step`/`pipeline://terminal` را برمی‌گرداند.
 
 ### میکروفون در مرورگر (در نسخه ۱)
 ضبط میکروفون فقط در مرورگر با `navigator.mediaDevices.getUserMedia` روی `localhost` (Secure Context) انجام می‌شود و PCM خام f32 با WebSocket به host ارسال می‌شود. هیچ ضبط صدای native (cpal/sounddevice/libasound2-dev) در host نیست. dictation سراسری، hotkey و پنجره شناور از نسخه ۱ حذف شده‌اند.

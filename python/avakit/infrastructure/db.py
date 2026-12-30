@@ -9,7 +9,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
-SCHEMA_VERSION = 7  # latest entry in _MIGRATIONS
+SCHEMA_VERSION = 8  # latest entry in _MIGRATIONS
 
 _MIGRATIONS: dict[int, list[str]] = {
     1: [
@@ -113,6 +113,10 @@ _MIGRATIONS: dict[int, list[str]] = {
           PRIMARY KEY (engine_id, model_id, addon_id)
         )
         """,
+    ],
+    8: [
+        # Pipeline graph model (nodes/edges) while steps_json remains as the linear API view.
+        "ALTER TABLE pipelines ADD COLUMN graph_json TEXT",
     ],
 }
 

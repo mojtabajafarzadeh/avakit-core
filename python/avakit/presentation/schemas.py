@@ -118,9 +118,28 @@ class PipelineStep(BaseModel):
     params: dict[str, Any] = Field(default_factory=dict)
 
 
+class PipelineNode(BaseModel):
+    id: str
+    kind: Literal["stt", "tts", "denoise", "ocr", "summarize", "translate"]
+    engine_id: str | None = None
+    model_id: str | None = None
+    params: dict[str, Any] = Field(default_factory=dict)
+    position: dict[str, float] | None = None
+
+
+class PipelineEdge(BaseModel):
+    id: str | None = None
+    source: str
+    target: str
+    source_port: str = "out"
+    target_port: str = "in"
+
+
 class PipelineUpsertRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     steps: list[PipelineStep] | None = None
+    nodes: list[PipelineNode] | None = None
+    edges: list[PipelineEdge] | None = None
     preset: bool = False
 
 
@@ -132,6 +151,8 @@ class PipelineInput(BaseModel):
     upload_id: str | None = None
     lang: str | None = None
     mime: str | None = None
+    node_id: str | None = None
+    port: str | None = None
 
 
 class PipelineRunRequest(BaseModel):

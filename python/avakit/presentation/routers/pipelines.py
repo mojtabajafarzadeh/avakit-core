@@ -1,4 +1,4 @@
-"""Pipeline endpoints (PLAN card 16): saved linear chains and running them."""
+"""Pipeline endpoints (PLAN card 16): saved pipeline graphs and running them."""
 from __future__ import annotations
 
 from typing import Any
@@ -10,6 +10,7 @@ from ...application.pipeline_runner import (
     pipeline_run_to_dict,
     start_pipeline_run,
 )
+from ...domain.errors import DomainError, ErrorCode
 from ..schemas import PipelineInput, PipelineRunRequest, PipelineUpsertRequest
 from ..state import AppState
 
@@ -33,7 +34,19 @@ async def list_pipelines(request: Request):
 @router.post("/pipelines")
 async def create_pipeline(req: PipelineUpsertRequest, request: Request):
     state: AppState = request.app.state.avakit
-    p = state.pipelines.create(req.name, [s.model_dump() for s in req.steps], preset=req.preset)
+    if req.nodes is not None:
+        p = state.pipelines.create(
+            req.name,
+            nodes=[n.model_dump() for n in req.nodes],
+            edges=[e.model_dump() for e in (req.edges or [])],
+            preset=req.preset,
+        )
+    elif req.steps is not None:
+        p = state.pipelines.create(
+            req.name, [s.model_dump() for s in req.steps], preset=req.preset
+        )
+    else:
+        raise DomainError(ErrorCode.INVALID_REQUEST, "pipeline needs nodes or steps")
     return p
 
 
@@ -46,8 +59,18 @@ async def get_pipeline(pipeline_id: str, request: Request):
 @router.put("/pipelines/{pipeline_id}")
 async def update_pipeline(pipeline_id: str, req: PipelineUpsertRequest, request: Request):
     state: AppState = request.app.state.avakit
-    steps = [s.model_dump() for s in req.steps] if req.steps is not None else None
-    return state.pipelines.update(pipeline_id, req.name, steps)
+    if req.nodes is not None:
+        return state.pipelines.update(
+            pipeline_id,
+            req.name,
+            nodes=[n.model_dump() for n in req.nodes],
+            edges=[e.model_dump() for e in (req.edges or [])],
+        )
+    if req.steps is not None:
+        return state.pipelines.update(
+            pipeline_id, req.name, [s.model_dump() for s in req.steps]
+        )
+    return state.pipelines.update(pipeline_id, req.name)
 
 
 @router.delete("/pipelines/{pipeline_id}")
