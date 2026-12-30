@@ -1,7 +1,10 @@
 """Graph pipeline model, migration, runner fan-out/targeted inputs and status tests."""
+import io
 import json
 import shutil
+import struct
 import time
+import wave
 from pathlib import Path
 
 import pytest
@@ -319,6 +322,18 @@ def test_graph_missing_required_and_targeted_input_validation(client):
     assert r.status_code == 400
 
 
+def _wav_bytes(seconds: float = 0.2, rate: int = 16000) -> bytes:
+    buf = io.BytesIO()
+    w = wave.open(buf, "wb")
+    w.setnchannels(1)
+    w.setsampwidth(2)
+    w.setframerate(rate)
+    frames = int(seconds * rate)
+    w.writeframes(struct.pack(f"<{frames}h", *([1000] * frames)))
+    w.close()
+    return buf.getvalue()
+
+
 def test_graph_cancel_marks_remaining_cancelled(client):
     r = client.post(
         "/api/pipelines",
@@ -329,11 +344,24 @@ def test_graph_cancel_marks_remaining_cancelled(client):
         },
     )
     pid = r.json()["id"]
+    up = client.post(
+        "/api/uploads",
+        files={"file": ("slow.wav", _wav_bytes(), "audio/wav")},
+        data={"mime": "audio/wav"},
+    )
+    assert up.status_code == 200, up.text
     r = client.post(
         f"/api/pipelines/{pid}/run",
         json={
             "model_dir": "/tmp",
-            "inputs": [{"type": "text", "text": "کند", "node_id": "n1", "port": "text"}],
+            "inputs": [
+                {
+                    "type": "audio",
+                    "upload_id": up.json()["id"],
+                    "node_id": "n1",
+                    "port": "audio",
+                }
+            ],
         },
     )
     run_id = r.json()["run_id"]
