@@ -63,7 +63,9 @@ def _make_state(tmp_path, manifest):
     engine_dir.mkdir(parents=True)
     (engine_dir / "engine.json").write_text(json.dumps(manifest), encoding="utf-8")
     exe = engine_dir / manifest["exec"]
-    exe.write_text(_COUNTER_ENGINE, encoding="utf-8")
+    exe.write_text(
+        _COUNTER_ENGINE.replace('"id": "counter"', f'"id": "{manifest["id"]}"'), encoding="utf-8"
+    )
     os.chmod(exe, 0o755)
     state = AppState(Settings(data_dir=data_dir), token=None)
     state.engines.scan()
