@@ -815,6 +815,30 @@ async def run_pipeline(
         rec["error_code"] = code
         rec["error_message"] = message
 
+    def fail_unfinished(code: str, message: str) -> None:
+        """Finalize steps left behind when an exception escapes the node loop."""
+        first_running: dict[str, Any] | None = None
+        first_pending: dict[str, Any] | None = None
+        for step in rec["steps"]:
+            if step["status"] == "running":
+                if first_running is None:
+                    first_running = step
+                step["status"] = "error"
+                step["error_code"] = code
+                step["error_message"] = message
+                emit_step(step)
+            elif step["status"] == "pending":
+                if first_pending is None:
+                    first_pending = step
+                step["status"] = "skipped"
+                emit_step(step)
+        failed = first_running or first_pending
+        rec["status"] = "error"
+        rec["error_code"] = code
+        rec["error_message"] = message
+        rec["error_step"] = failed["index"] if failed is not None else None
+        rec["error_node_id"] = failed["node_id"] if failed is not None else None
+
     try:
         if rec.get("cancel"):
             mark_remaining(0, "cancelled")
@@ -865,7 +889,7 @@ async def run_pipeline(
                 emit_step(step_rec)
                 continue
             try:
-                descriptor = resolve_step_engine(state, node)
+                descriptor = await asyncio.to_thread(resolve_step_engine, state, node)
             except DomainError as e:
                 fail_node(idx, node, step_rec, e.code, e.message)
                 break
@@ -978,14 +1002,10 @@ async def run_pipeline(
         else:
             rec["status"] = "done"
     except DomainError as e:
-        rec["status"] = "error"
-        rec["error_code"] = e.code
-        rec["error_message"] = e.message
+        fail_unfinished(e.code, e.message)
     except Exception as e:  # noqa: BLE001
         log.exception("pipeline run %s crashed: %s", run_id, e)
-        rec["status"] = "error"
-        rec["error_code"] = ErrorCode.INTERNAL.value
-        rec["error_message"] = "internal error"
+        fail_unfinished(ErrorCode.INTERNAL.value, "internal error")
     finally:
         rec["finished_at"] = time.time()
         rec["current_job_id"] = None

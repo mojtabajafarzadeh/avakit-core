@@ -330,6 +330,9 @@ class EngineManifest:
                 raise InvalidModelError(f"invalid param schema for `{name}`")
             if schema.get("type") == "enum" and not schema.get("options"):
                 raise InvalidModelError(f"enum param `{name}` has no options")
+            load_flag = schema.get("load")
+            if load_flag is not None and not isinstance(load_flag, bool):
+                raise InvalidModelError(f"param `{name}` load must be a boolean")
             labels = schema.get("option_labels")
             if labels is not None:
                 if schema.get("type") != "enum":

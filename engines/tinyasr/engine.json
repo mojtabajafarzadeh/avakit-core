@@ -95,7 +95,8 @@
       "max": 16,
       "label": "تعداد thread",
       "description": "تعداد threadهای CPU برای مراحل سنگین مدل.",
-      "advanced": true
+      "advanced": true,
+      "load": true
     },
     "decode_rtf": {
       "type": "number",

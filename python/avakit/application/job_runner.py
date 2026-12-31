@@ -589,6 +589,20 @@ def resolve_model_dir(
     )
 
 
+def load_params_for(descriptor: EngineDescriptor, params: dict[str, Any]) -> dict[str, Any]:
+    """Only manifest params marked `"load": true` belong in the engine `load` message.
+
+    Job-time params (`language`, `beam`, prompts, ...) still go to `start`; excluding them keeps
+    consecutive jobs or graph nodes with different runtime params from reloading the model.
+    """
+    out: dict[str, Any] = {}
+    for key, value in (params or {}).items():
+        schema = descriptor.manifest.params.get(key)
+        if isinstance(schema, dict) and schema.get("load") is True:
+            out[key] = value
+    return out
+
+
 async def run_job_task(
     state: AppState, job: Job, inputs: list[dict[str, Any]], model_dir: str | None
 ) -> None:
@@ -611,7 +625,10 @@ async def run_job_task(
             model_id = job.model_id or state.models.default_model_id(descriptor) or "default"
             job.model_id = model_id
             job.params = effective_job_params(state, descriptor, model_id, job.params)
-            resolved_model_dir = resolve_model_dir(state, descriptor, model_id, model_dir)
+            load_params = load_params_for(descriptor, job.params)
+            resolved_model_dir = await asyncio.to_thread(
+                resolve_model_dir, state, descriptor, model_id, model_dir
+            )
             accepted = required_accept_types(descriptor)
             inputs = [await _resolve_artifact_input(state, i) for i in inputs]
 
@@ -713,6 +730,7 @@ async def run_job_task(
                     on_message=on_message,
                     on_audio_out=on_audio_out,
                     cancel_event=cancel_event,
+                    load_params=load_params,
                 )
                 last_res = res
                 if res["status"] == "done":

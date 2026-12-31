@@ -492,3 +492,81 @@ def test_live_overflow_closes_unresponsive_engine_and_next_job_works(tmp_path):
         await sup.shutdown_all()
 
     asyncio.run(go())
+
+
+_BAD_CHUNK_ENGINE = """#!/usr/bin/env python3
+import json, struct, sys
+
+
+def send(header, payload=b""):
+    h = json.dumps(header).encode()
+    sys.stdout.buffer.write(struct.pack("<II", len(h), len(payload)) + h + payload)
+    sys.stdout.buffer.flush()
+
+
+def read():
+    prefix = sys.stdin.buffer.read(8)
+    if len(prefix) < 8:
+        return None
+    hl, pl = struct.unpack("<II", prefix)
+    header = json.loads(sys.stdin.buffer.read(hl).decode())
+    if pl:
+        sys.stdin.buffer.read(pl)
+    return header
+
+
+send({"type": "hello", "protocol": 1, "id": "badchunk", "version": "0.1.0"})
+while True:
+    msg = read()
+    if msg is None:
+        break
+    t = msg.get("type")
+    if t == "load":
+        send({"type": "ready"})
+    elif t == "end":
+        jid = msg["job_id"]
+        # A bad job starts at chunk 1 instead of 0: the host raises `protocol_error`.
+        chunk = 1 if jid.startswith("bad") else 0
+        payload = json.dumps({"text": jid, "segments": [], "lines": [], "meta": {}}).encode()
+        send({"type": "result", "job_id": jid, "chunk": chunk, "final": True}, payload)
+        send({"type": "done", "job_id": jid})
+    elif t == "shutdown":
+        break
+"""
+
+
+def test_protocol_error_discards_engine(tmp_path):
+    """A host-side protocol error must close the process (no stale frames for the next job)."""
+    engine_dir = tmp_path / "engines" / "badchunk"
+    engine_dir.mkdir(parents=True)
+    manifest = {
+        "protocol": 1,
+        "id": "badchunk",
+        "version": "0.1.0",
+        "kind": "stt",
+        "exec": "engine-badchunk",
+        "accepts": [{"type": "text"}],
+    }
+    (engine_dir / "engine.json").write_text(json.dumps(manifest), encoding="utf-8")
+    exe = engine_dir / "engine-badchunk"
+    exe.write_text(_BAD_CHUNK_ENGINE, encoding="utf-8")
+    os.chmod(exe, 0o755)
+    desc = EngineDescriptor(manifest=EngineManifest.from_dict(manifest), engine_dir=engine_dir)
+
+    async def go():
+        sup = Supervisor(log_dir=tmp_path / "logs", hello_timeout=5, load_timeout=10)
+        ep = await sup.load(desc, "m", "/tmp")
+        with pytest.raises(DomainError) as ei:
+            await sup.run_job(ep, "bad-job", {}, [{"type": "text", "text": "یک"}])
+        assert ei.value.code == ErrorCode.PROTOCOL_ERROR
+        assert ep.closed
+        assert sup._processes.get("badchunk") is None
+        # The next job gets a fresh process and returns its own result, not the failed job's.
+        res = await sup.load_and_run_job(
+            desc, "m", "/tmp", {}, "good-job", [{"type": "text", "text": "دو"}]
+        )
+        assert res["status"] == "done"
+        assert res["result"]["text"] == "good-job"
+        await sup.shutdown_all()
+
+    asyncio.run(go())

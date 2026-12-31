@@ -2317,6 +2317,7 @@
     "source_lang": {
       "type": "enum",
       "default": "fa",
+      "load": true,
       "options": [
         "en",
         "ru",
@@ -2491,6 +2492,7 @@
     "target_lang": {
       "type": "enum",
       "default": "en",
+      "load": true,
       "options": [
         "en",
         "ru",
@@ -2756,7 +2758,8 @@
       "max": 16,
       "label": "تعداد thread",
       "description": "تعداد threadهای CPU برای ترجمه.",
-      "advanced": true
+      "advanced": true,
+      "load": true
     }
   }
 }

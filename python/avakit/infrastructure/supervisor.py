@@ -7,7 +7,9 @@ Lifecycle of one engine process:
 - one active job at a time: start -> inputs -> end -> result*/terminal;
 - cancel: send `cancel`, wait up to CANCEL_TIMEOUT_S for terminal, else kill+restart and error timeout;
 - shutdown: send `shutdown`, wait SHUTDOWN_TIMEOUT_S, else kill; kill with os.killpg;
-- crash: one automatic restart, then error.
+- crash: one automatic restart, then error;
+- any abnormal job end (`EngineCrashedError` or a host-side protocol/domain error) discards the
+  engine process so the next job starts from a fresh process and stream position.
 """
 from __future__ import annotations
 
@@ -476,11 +478,22 @@ class Supervisor:
         on_message: Callable[[Frame], Any] | None = None,
         on_audio_out: Callable[[list[float], int], None] | None = None,
         cancel_event: asyncio.Event | None = None,
+        load_params: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Load (if needed) and run one job while holding the engine lock, so no other job can
-        interleave frames or reload the model between the load and the job."""
+        interleave frames or reload the model between the load and the job.
+
+        `load_params` (when given) are the manifest params marked `load: true` that the engine
+        reads in `load`; the full `params` are still sent to `start`. Without it, `params`
+        are used for both (backward-compatible callers).
+        """
         async with self.engine_lock(descriptor.id):
-            ep = await self._load_unlocked(descriptor, model_id, model_dir, params)
+            ep = await self._load_unlocked(
+                descriptor,
+                model_id,
+                model_dir,
+                params if load_params is None else load_params,
+            )
             return await self._run_job_locked(
                 ep, job_id, params, inputs, on_message, on_audio_out, cancel_event
             )
@@ -502,6 +515,11 @@ class Supervisor:
             )
         except EngineCrashedError:
             await self._recover_after_crash(ep)
+            raise
+        except DomainError:
+            # Host-side protocol error mid-job leaves leftover frames/partial state in the pipe;
+            # discard the process so the next job starts clean instead of reading stale frames.
+            await self._close(ep)
             raise
         finally:
             ep.busy = False

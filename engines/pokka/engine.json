@@ -230,6 +230,7 @@
       "default": 4,
       "min": 1,
       "max": 16,
+      "load": true,
       "label": "تعداد thread",
       "description": "تعداد threadهای CPU هسته (۱ تا ۱۶).",
       "advanced": true
@@ -237,6 +238,7 @@
     "q8_flow": {
       "type": "boolean",
       "default": false,
+      "load": true,
       "label": "کوانتایز q8 شبکه flow",
       "description": "وزن‌های متراکم شبکه flow هنگام بارگذاری به q8 کوانتایز می‌شوند (حافظه و پهنای باند کمتر؛ ممکن است کیفیت کمی تغییر کند).",
       "advanced": true

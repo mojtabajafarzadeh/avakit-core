@@ -37,6 +37,7 @@
     "mode": {
       "type": "enum",
       "default": "offline",
+      "load": true,
       "options": [
         "offline",
         "streaming"
@@ -49,6 +50,7 @@
       "default": 0.0,
       "min": 0.0,
       "max": 60.0,
+      "load": true,
       "label": "محدودیت تضعیف (dB)",
       "description": "حداکثر تضعیف نویز به دسی‌بل؛ ۰ یعنی بدون محدودیت."
     },
@@ -59,7 +61,8 @@
       "max": 16,
       "label": "تعداد thread",
       "description": "تعداد threadهای CPU برای اجرای مدل.",
-      "advanced": true
+      "advanced": true,
+      "load": true
     }
   }
 }

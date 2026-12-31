@@ -164,13 +164,13 @@ class PipelineStore:
 
     def get(self, pipeline_id: str) -> dict[str, Any]:
         if not isinstance(pipeline_id, str) or not PIPELINE_ID_RE.match(pipeline_id):
-            raise DomainError(ErrorCode.INVALID_REQUEST, f"pipeline `{pipeline_id}` not found")
+            raise DomainError(ErrorCode.NOT_FOUND, f"pipeline `{pipeline_id}` not found")
         with self.db.lock:
             row = self.db.conn.execute(
                 "SELECT * FROM pipelines WHERE id = ?", (pipeline_id,)
             ).fetchone()
         if row is None:
-            raise DomainError(ErrorCode.INVALID_REQUEST, f"pipeline `{pipeline_id}` not found")
+            raise DomainError(ErrorCode.NOT_FOUND, f"pipeline `{pipeline_id}` not found")
         return self._row(row)
 
     def create(

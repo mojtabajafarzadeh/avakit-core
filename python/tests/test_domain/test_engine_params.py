@@ -50,6 +50,13 @@ def test_validate_param_value_types_ranges_and_options():
             validate_param_value(name, schema, value)
 
 
+def test_manifest_load_flag_is_validated():
+    m = _manifest({"threads": {"type": "integer", "load": True}, "language": {"type": "string"}})
+    assert m.params["threads"]["load"] is True
+    with pytest.raises(InvalidModelError):
+        _manifest({"threads": {"type": "integer", "load": "yes"}})
+
+
 def test_redact_secret_params_masks_only_secret_values():
     m = _manifest(
         {

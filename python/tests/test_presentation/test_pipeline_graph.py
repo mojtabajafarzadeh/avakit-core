@@ -982,6 +982,42 @@ def test_output_node_type_error_keeps_intermediate_artifact(client):
     assert client.get(f"/api/artifacts/{rec['artifacts'][0]}").json()["text"] == "سلام"
 
 
+def test_unexpected_node_exception_finalizes_all_steps(client, monkeypatch):
+    r = client.post(
+        "/api/pipelines",
+        json={
+            "name": "runtime error in input node",
+            "nodes": [
+                _endpoint_node(
+                    "in1", "input", "ورودی", [{"id": "p1", "label": "متن", "type": "text"}]
+                ),
+                _endpoint_node(
+                    "out1", "output", "خروجی", [{"id": "p2", "label": "نتیجه", "type": "text"}]
+                ),
+            ],
+            "edges": [_ep_edge("e1", "in1", "p1", "out1", "p2")],
+        },
+    )
+    assert r.status_code == 200, r.text
+    pid = r.json()["id"]
+
+    import avakit.application.pipeline_runner as runner
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(runner, "_execute_input_node", boom)
+    r = client.post(
+        f"/api/pipelines/{pid}/run",
+        json={"model_dir": "/tmp", "inputs": [{"type": "text", "text": "سلام"}]},
+    )
+    assert r.status_code == 200, r.text
+    rec = _wait_run(client, r.json()["run_id"])
+    assert rec["status"] == "error" and rec["error_code"] == "internal"
+    assert rec["error_node_id"] == "in1"
+    assert [s["status"] for s in rec["steps"]] == ["error", "skipped"]
+
+
 def test_cancel_with_input_and_output_nodes(client):
     r = client.post(
         "/api/pipelines",

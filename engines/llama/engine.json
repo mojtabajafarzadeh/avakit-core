@@ -99,6 +99,7 @@
       "default": 4096,
       "min": 512,
       "max": 32768,
+      "load": true,
       "label": "اندازهٔ پنجرهٔ زمینه (context)",
       "description": "تعداد توکن‌هایی که مدل می‌تواند ببیند؛ ورودی و خروجی هر دو در آن جا می‌گیرند.",
       "advanced": true
@@ -108,6 +109,7 @@
       "default": 4,
       "min": 1,
       "max": 32,
+      "load": true,
       "label": "تعداد thread",
       "description": "تعداد threadهای CPU برای تولید متن.",
       "advanced": true
@@ -117,6 +119,7 @@
       "default": 0,
       "min": 0,
       "max": 999,
+      "load": true,
       "label": "لایه‌های GPU",
       "description": "تعداد لایه‌هایی که به GPU منتقل می‌شوند؛ صفر یعنی اجرای کامل روی CPU.",
       "advanced": true

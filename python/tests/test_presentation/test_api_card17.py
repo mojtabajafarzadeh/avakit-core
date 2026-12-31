@@ -388,7 +388,7 @@ def test_pipeline_crud_and_validation(client):
     assert r.status_code == 200
     r = client.delete(f"/api/pipelines/{pid}")
     assert r.status_code == 200
-    assert client.get(f"/api/pipelines/{pid}").status_code == 400
+    assert client.get(f"/api/pipelines/{pid}").status_code == 404
     # validation
     assert client.post("/api/pipelines", json={"name": "x", "steps": []}).status_code == 400
     assert client.post("/api/pipelines", json={"name": "x", "steps": [{"kind": "video"}]}).status_code == 400
@@ -528,8 +528,8 @@ def test_pipeline_unknown_run_404(client):
     r = client.get("/api/pipeline-runs/nope")
     assert r.status_code == 404
     r = client.get("/api/pipelines/0123456789abcdef0123456789abcdef")
-    assert r.status_code == 400
-    assert r.json()["code"] == "invalid_request"
+    assert r.status_code == 404
+    assert r.json()["code"] == "not_found"
 
 
 # ---------------------------------------------------------------- engine status / system status
