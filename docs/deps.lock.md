@@ -219,17 +219,17 @@ pip install pypdfium2
 ```
 (در این محیط `ffmpeg` از قبل نصب است.)
 
-## ۶. وابستگی‌های ساخت باینری انتشار (`0.0.1`)
+## ۶. وابستگی‌های ساخت باینری انتشار (`0.0.2`)
 
-با فعال شدن انتشار `v0.0.1`، باینری تک‌فایلی هر پلتفرم از `python/packaging/` ساخته می‌شود. همهٔ URLها و SHA-256ها در `python/packaging/release_deps.json` و `.github/workflows/release.yml` pin و هنگام ساخت بررسی می‌شوند.
+برای انتشارهای نسخه‌دار (از جمله `v0.0.1` و `v0.0.2`)، باینری تک‌فایلی هر پلتفرم از `python/packaging/` ساخته می‌شود. همهٔ URLها و SHA-256ها در `python/packaging/release_deps.json` و `.github/workflows/release.yml` pin و هنگام ساخت بررسی می‌شوند.
 
 ### پلتفرم‌ها و assetها
 
 | پلتفرم | runner | target Rust | asset |
 |---|---|---|---|
-| Linux x86_64 (glibc ≥ 2.39) | `ubuntu-24.04` | `x86_64-unknown-linux-gnu` | `avakit-core-0.0.1-linux-x86_64` |
-| Windows x86_64 | `windows-2022` | `x86_64-pc-windows-msvc` | `avakit-core-0.0.1-windows-x86_64.exe` |
-| macOS arm64 | `macos-15` | `aarch64-apple-darwin` | `avakit-core-0.0.1-macos-arm64` |
+| Linux x86_64 (glibc ≥ 2.39) | `ubuntu-24.04` | `x86_64-unknown-linux-gnu` | `avakit-core-0.0.2-linux-x86_64` |
+| Windows x86_64 | `windows-2022` | `x86_64-pc-windows-msvc` | `avakit-core-0.0.2-windows-x86_64.exe` |
+| macOS arm64 | `macos-15` | `aarch64-apple-darwin` | `avakit-core-0.0.2-macos-arm64` |
 
 ### ابزارها و بسته‌های Python زمان ساخت
 

@@ -18,7 +18,7 @@ def test_versions_are_synchronized():
     pyproject = tomllib.loads(
         (REPO_ROOT / "python" / "pyproject.toml").read_text(encoding="utf-8")
     )
-    assert version_file == "0.0.1"
+    assert version_file == "0.0.2"
     assert __version__ == version_file
     assert pyproject["project"]["version"] == version_file
 

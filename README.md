@@ -35,7 +35,7 @@ python/                       avakit core Python package ("avakit-core") + tests
   tests/                      host, engine and protocol tests
 docs/                         protocol.md, add-engine.md, architecture.md, integration.md, decisions/
 install-engines.sh            build engine binaries and install them into <data_dir>/engines
-VERSION                       release version of avakit-core (e.g. 0.0.1)
+VERSION                       release version of avakit-core (e.g. 0.0.2)
 python/packaging/             single-file release packaging scripts, spec, pinned release deps
 docs/releases/                release notes
 ```
@@ -78,14 +78,14 @@ Models are still downloaded by explicit user action and are not bundled. Build/p
 `.github/workflows/release.yml` and the scripts in `python/packaging/`.
 
 ```bash
-./avakit-core-0.0.1-linux-x86_64 --version      # avakit-core 0.0.1
-./avakit-core-0.0.1-linux-x86_64 --check        # check ffmpeg, pypdfium2, Pillow and engines
-./avakit-core-0.0.1-linux-x86_64 --host 127.0.0.1 --port 8765 --data-dir ~/avakit-data
+./avakit-core-0.0.2-linux-x86_64 --version      # avakit-core 0.0.2
+./avakit-core-0.0.2-linux-x86_64 --check        # check ffmpeg, pypdfium2, Pillow and engines
+./avakit-core-0.0.2-linux-x86_64 --host 127.0.0.1 --port 8765 --data-dir ~/avakit-data
 ```
 
 `--data-dir DIR` follows the same convention as `AVAKIT_DATA_DIR` (data lives in `DIR/avakit`). `--token` sets the
 API token; otherwise `AVAKIT_TOKEN` or a generated token is printed on startup. The macOS binary is ad-hoc signed
-only and Windows binaries are not commercially signed; see `docs/releases/v0.0.1.md` for notes.
+only and Windows binaries are not commercially signed; see `docs/releases/v0.0.2.md` for notes.
 
 ## Environment variables
 
